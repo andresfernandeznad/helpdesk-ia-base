@@ -1,0 +1,80 @@
+name: 'Corrección 1.1'
+
+# Called from the repository of each learner. "github" is the caller here, so the first checkout
+# brings their code and the second one, the original tests.
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Corrección
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/checkout@v7
+        with:
+          repository: andresfernandeznad/helpdesk-ia-base
+          ref: grader
+          path: .grader
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+
+      - name: Use the original tests
+        run: |
+          rm -rf src/test/java/dev/miacademia/helpdesk/grading src/test/resources/grading
+          mkdir -p src/test
+          cp -r ../.grader/1-1/test/. src/test/
+
+      # The app reads these steps by name: "Compile", and "Objetivo: <title>" for each tested objective
+      # of the guide (proyectos/http-apis-tickets/README.md in mi-academia). Every objective runs even
+      # if an earlier one fails, so one push says everything that is left.
+      - name: Compile
+        id: compile
+        run: mvn --batch-mode --no-transfer-progress test-compile
+
+      - name: 'Objetivo: Registrar y seguir un aviso'
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        run: mvn --batch-mode --no-transfer-progress test -Dtest=RegisterTicketTest || { python3 ../.grader/.github/scripts/report-test-failures.py 'Registrar y seguir un aviso' RegisterTicketTest; exit 1; }
+
+      - name: 'Objetivo: Errores que dicen qué corregir'
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        run: mvn --batch-mode --no-transfer-progress test -Dtest=ExplainErrorsTest || { python3 ../.grader/.github/scripts/report-test-failures.py 'Errores que dicen qué corregir' ExplainErrorsTest; exit 1; }
+
+      - name: 'Objetivo: Corregir solo una parte'
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        run: mvn --batch-mode --no-transfer-progress test -Dtest=CorrectTicketTest || { python3 ../.grader/.github/scripts/report-test-failures.py 'Corregir solo una parte' CorrectTicketTest; exit 1; }
+
+      - name: 'Objetivo: Editar a la vez sin perder nada'
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        run: mvn --batch-mode --no-transfer-progress test -Dtest=ConcurrentEditTest || { python3 ../.grader/.github/scripts/report-test-failures.py 'Editar a la vez sin perder nada' ConcurrentEditTest; exit 1; }
+
+      - name: 'Objetivo: Reintentar sin duplicar'
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        run: mvn --batch-mode --no-transfer-progress test -Dtest=SafeRetryTest || { python3 ../.grader/.github/scripts/report-test-failures.py 'Reintentar sin duplicar' SafeRetryTest; exit 1; }
+
+      # Tests outside the "grading" package, written by the learner. Fails if there are none.
+      - name: 'Objetivo: Tests propios del listado'
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        run: >-
+          mvn --batch-mode --no-transfer-progress test '-Dtest=!dev.miacademia.helpdesk.grading.**'
+          || { echo "::error title=Tests propios del listado | Tus tests::Falla alguno de tus tests, o todavía no has escrito ninguno."; exit 1; }
+
+      - name: 'Objetivo: Contrato ampliado'
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        run: mvn --batch-mode --no-transfer-progress test -Dtest=ExtendedContractTest || { python3 ../.grader/.github/scripts/report-test-failures.py 'Contrato ampliado' ExtendedContractTest; exit 1; }
+
+      - name: 'Objetivo: Listado de pendientes'
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        run: mvn --batch-mode --no-transfer-progress test -Dtest=PendingListTest || { python3 ../.grader/.github/scripts/report-test-failures.py 'Listado de pendientes' PendingListTest; exit 1; }
