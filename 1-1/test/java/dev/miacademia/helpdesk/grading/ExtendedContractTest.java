@@ -47,6 +47,16 @@ class ExtendedContractTest extends ApiTest {
             assertThat(yours.at("/components/schemas/Ticket/properties").has(property.getKey()))
                     .as("Ticket.%s sigue en el contrato", property.getKey()).isTrue();
         }
+        for (String schema : new String[] {"Ticket", "NewTicket"}) {
+            assertThat(yours.at("/components/schemas/" + schema + "/required").valueStream().map(JsonNode::asString))
+                    .as("Campos obligatorios de %s", schema)
+                    .containsAll(original.at("/components/schemas/" + schema + "/required").valueStream().map(JsonNode::asString).toList());
+        }
+    }
+
+    @Test
+    void theVersionOfTheContractGoesUp() throws IOException {
+        assertThat(yours().at("/info/version").asString()).as("info.version").isNotBlank().isNotEqualTo("1.0.0");
     }
 
     private static JsonNode yours() throws IOException {
