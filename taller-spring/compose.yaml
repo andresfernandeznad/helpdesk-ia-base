@@ -1,0 +1,25 @@
+# The database of the spare parts API. Start it with "docker compose up -d --wait" from this folder.
+# Port 5434, so it can live next to the others of this repository.
+name: taller-spring
+services:
+  postgres:
+    image: postgres:18
+    working_dir: /taller
+    ports:
+      - "127.0.0.1:5434:5432"
+    environment:
+      POSTGRES_USER: spares
+      POSTGRES_PASSWORD: spares
+      POSTGRES_DB: spares
+      PGUSER: spares
+      PGDATABASE: spares
+    volumes:
+      - spares-data:/var/lib/postgresql
+      - ./datos:/taller/datos:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U spares"]
+      interval: 2s
+      retries: 30
+
+volumes:
+  spares-data:

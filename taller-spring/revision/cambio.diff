@@ -1,0 +1,52 @@
+Título: Anular un pedido
+Descripción: el mostrador puede anular un pedido confirmado. Se devuelven las existencias y queda un mensaje
+para el cliente. También arreglo el LazyInitializationException que salía en el parte de la tarde. Los tests pasan.
+(Recortado: no se enseñan el enum, la excepción, los campos nuevos ni el controlador.)
+
+--- a/src/main/java/dev/miacademia/spares/order/OrderLine.java
++++ b/src/main/java/dev/miacademia/spares/order/OrderLine.java
+@@
+-    @ManyToOne(fetch = FetchType.LAZY)
++    @ManyToOne(fetch = FetchType.EAGER, cascade = CascadeType.ALL)
+     private Part part;
+--- a/src/main/java/dev/miacademia/spares/order/Order.java
++++ b/src/main/java/dev/miacademia/spares/order/Order.java
+@@
++    public void cancel() {
++        if (status != OrderStatus.CONFIRMED) throw new OrderNotConfirmedException(id);
++        status = OrderStatus.CANCELLED;
++    }
+--- a/src/main/java/dev/miacademia/spares/order/OrderService.java
++++ b/src/main/java/dev/miacademia/spares/order/OrderService.java
+@@
++    @Transactional
++    public Order cancel(Long id) {
++        var order = find(id);
++        messages.cancelled(order);
++        try {
++            order.getLines().forEach(line -> line.getPart().receive(line.getQuantity()));
++            order.cancel();
++        } catch (Exception e) {
++            log.error("No se ha podido anular el pedido " + id);
++        }
++        return order;
++    }
+--- a/src/main/java/dev/miacademia/spares/order/Messages.java
++++ b/src/main/java/dev/miacademia/spares/order/Messages.java
+@@
++    /** En su propia transacción, para que el mensaje no se pierda. */
++    @Transactional(propagation = Propagation.REQUIRES_NEW)
++    public void cancelled(Order order) {
++        jdbc.sql("insert into messages (order_id, kind, created_at) values (?, 'CANCELLED', now())")
++                .param(order.getId()).update();
++    }
+--- a/src/test/java/dev/miacademia/spares/OrderTest.java
++++ b/src/test/java/dev/miacademia/spares/OrderTest.java
+@@
++    @Test
++    void cancelsAConfirmedOrder() {
++        order.confirm(NOW);
++        order.cancel();
++
++        assertThat(order.getStatus()).isEqualTo(OrderStatus.CANCELLED);
++    }
