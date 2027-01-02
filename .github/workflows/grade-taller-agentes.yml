@@ -1,0 +1,53 @@
+name: 'Corrección del taller de agentes'
+
+# Called from the repository of each learner. "github" is the caller here, so the first checkout
+# brings their code and the second one, the original tests.
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Corrección
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: taller-agentes
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/checkout@v7
+        with:
+          repository: andresfernandeznad/helpdesk-ia-base
+          ref: grader
+          path: .grader
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+          cache-dependency-path: taller-agentes/pom.xml
+
+      # Overwrites the originals and keeps any test that the learner has added.
+      - name: Use the original tests
+        run: |
+          mkdir -p src/test
+          cp -r ../.grader/taller-agentes/test/. src/test/
+
+      # The app reads these steps by name: "Compile", and "Objetivo: <title>" for each tested objective
+      # of the guide (proyectos/agentes-tickets-estancados/TALLER.md in mi-academia). Every objective runs even
+      # if an earlier one fails, so one push says everything that is left.
+      - name: Compile
+        id: compile
+        run: mvn --batch-mode --no-transfer-progress test-compile
+
+      - name: 'Objetivo: Dos mensajes para un cliente'
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        run: mvn --batch-mode --no-transfer-progress test -Dtest=OneMessagePerPersonTest || { python3 ../.grader/.github/scripts/report-test-failures.py 'Dos mensajes para un cliente' OneMessagePerPersonTest; exit 1; }
+
+      - name: 'Objetivo: Cambia lo que nadie probó'
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        run: mvn --batch-mode --no-transfer-progress test -Dtest=SameCompensationTest,RepeatedFaultsTest || { python3 ../.grader/.github/scripts/report-test-failures.py 'Cambia lo que nadie probó' SameCompensationTest RepeatedFaultsTest; exit 1; }
