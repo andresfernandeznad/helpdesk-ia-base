@@ -1,0 +1,94 @@
+name: 'Corrección 2.3'
+
+# Called from the repository of each learner. "github" is the caller here, so the first checkout
+# brings their code. The objectives are checked from outside: 2-3/check.py starts the learner's
+# containers, and looks at what they do. It never runs anything that they publish.
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Corrección
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/checkout@v7
+        with:
+          repository: andresfernandeznad/helpdesk-ia-base
+          ref: grader
+          path: .grader
+
+      - uses: actions/checkout@v7
+        with:
+          repository: andresfernandeznad/helpdesk-ia-base
+          ref: main
+          path: .original
+
+      - name: Bring the images
+        run: |
+          printf '%s\n' postgres:18 otel/opentelemetry-collector-contrib:0.167.0 eclipse-temurin:25-jdk eclipse-temurin:25-jre maven:3.9-eclipse-temurin-25 | xargs -P 5 -n 1 docker pull -q
+          python3 -c 'import yaml' || pip install --quiet pyyaml
+
+      # The app reads these steps by name: "Compile", and "Objetivo: <title>" for each tested objective
+      # of the guide (proyectos/guardia-visitas/README.md in mi-academia). Every objective runs
+      # even if an earlier one fails, so one push says everything that is left.
+      - name: Compile
+        id: compile
+        run: docker build -q -t compiled -f .grader/2-3/runtime.Dockerfile oncall/visits
+
+      - name: 'Objetivo: Una imagen que se puede publicar'
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        run: python3 .grader/2-3/check.py . image 'Una imagen que se puede publicar'
+
+      - name: 'Objetivo: Todo arranca con una orden'
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        run: python3 .grader/2-3/check.py . compose 'Todo arranca con una orden'
+
+      - name: 'Objetivo: Dice si está vivo y si puede atender'
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        run: python3 .grader/2-3/check.py . alive 'Dice si está vivo y si puede atender'
+
+      - name: 'Objetivo: Parar sin cortar a nadie'
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        run: python3 .grader/2-3/check.py . stop 'Parar sin cortar a nadie'
+
+      - name: 'Objetivo: Cambiar la tabla sin parar'
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        run: python3 .grader/2-3/check.py . migrate 'Cambiar la tabla sin parar'
+
+      - name: 'Objetivo: Un pipeline que publica'
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        run: python3 .grader/2-3/check.py . pipeline 'Un pipeline que publica'
+
+      - name: 'Objetivo: Logs que se pueden buscar'
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        run: python3 .grader/2-3/check.py . logs 'Logs que se pueden buscar'
+
+      - name: 'Objetivo: Números que dicen cómo va'
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        run: python3 .grader/2-3/check.py . metrics 'Números que dicen cómo va'
+
+      - name: 'Objetivo: Un viaje que cruza los dos programas'
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        run: python3 .grader/2-3/check.py . traces 'Un viaje que cruza los dos programas'
+
+      - name: 'Objetivo: Aviso 1: el listado del lunes'
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        run: python3 .grader/2-3/check.py . listing 'Aviso 1: el listado del lunes'
+
+      - name: 'Objetivo: Aviso 2: a las nueve se para todo'
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        run: python3 .grader/2-3/check.py . nine 'Aviso 2: a las nueve se para todo'
+
+      - name: 'Objetivo: Aviso 3: se reinicia sola'
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        run: python3 .grader/2-3/check.py . leak 'Aviso 3: se reinicia sola'
+
+      - name: 'Objetivo: Aviso 4: la visita de madrugada'
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        run: python3 .grader/2-3/check.py . midnight 'Aviso 4: la visita de madrugada'
