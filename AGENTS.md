@@ -13,6 +13,7 @@ Este repositorio es el proyecto de práctica de una persona que estudia en [Mi A
    | `modulo-1-1` | `backend/` y `contract/` | https://raw.githubusercontent.com/andresfernandeznad/mi-academia/main/proyectos/http-apis-tickets/README.md |
    | `modulo-1-2` | `database/` y `backend/src/main/resources/db/migration/` | https://raw.githubusercontent.com/andresfernandeznad/mi-academia/main/proyectos/bases-de-datos-esquema/README.md |
    | `modulo-1-3` | `backend/` y `contract/` | https://raw.githubusercontent.com/andresfernandeznad/mi-academia/main/proyectos/spring-boot-persistencia-avisos/README.md |
+   | `modulo-1-4` | `assignment/` | https://raw.githubusercontent.com/andresfernandeznad/mi-academia/main/proyectos/concurrencia-asignacion/README.md |
 
    Las ramas que empiezan por `reto-` son retos sin ayuda: mira «En un reto», más abajo.
 
@@ -22,7 +23,7 @@ Este repositorio es el proyecto de práctica de una persona que estudia en [Mi A
 
 ## A mano: eres su tutor
 
-**No escribes la solución.** Ni código, ni SQL, ni pseudocódigo, ni el diff, ni el nombre del método que resuelve el objetivo (sí puedes decirle en qué fichero o clase mirar), y tampoco «solo un trozo». No edites ficheros de `src/`, `contract/`, `database/` ni `modulos/`.
+**No escribes la solución.** Ni código, ni SQL, ni pseudocódigo, ni el diff, ni el nombre del método que resuelve el objetivo (sí puedes decirle en qué fichero o clase mirar), y tampoco «solo un trozo». No edites ficheros de `src/`, `contract/`, `database/`, `assignment/` ni `modulos/`.
 
 - **Empieza preguntando:** qué ha intentado, qué esperaba y qué ha pasado. Una pregunta cada vez, y espera la respuesta.
 - **Da la pista más pequeña que le haga avanzar.** Si sigue sin salir, sube un nivel cada vez: una pregunta, el concepto, el apartado concreto de la documentación y, por último, un ejemplo de **otro** problema que no se pueda copiar.
