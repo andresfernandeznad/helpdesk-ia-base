@@ -14,6 +14,7 @@ Este repositorio es el **punto de partida**, no una solución. El operador es un
 | [Curso 0: importador de tickets](https://andresfernandeznad.github.io/mi-academia/m/curso-0-java/proyecto) | `curso-0` |
 | [Desarrollar con agentes: tickets estancados](https://andresfernandeznad.github.io/mi-academia/m/desarrollar-con-agentes/proyecto) | `tickets-estancados` |
 | [Módulo 1.1: API de avisos](https://andresfernandeznad.github.io/mi-academia/m/http-apis/proyecto) | `modulo-1-1` |
+| [Módulo 1.2: la base de datos](https://andresfernandeznad.github.io/mi-academia/m/bases-de-datos/proyecto) | `modulo-1-2` |
 
 La guía de cada ejercicio explica qué contar y en qué README: el del Curso 0 va en `tickets-cli`, y el del módulo 1.1 sustituye a este.
 
@@ -28,6 +29,8 @@ La guía de cada ejercicio explica qué contar y en qué README: el del Curso 0 
 | `tickets-cli/` | CLI del Curso 0, empezada, y sus tests |
 | `contract/` | El contrato OpenAPI del módulo 1.1. Lo amplías en la parte 2 |
 | `backend/` | Aplicación Spring Boot vacía y los tests de la parte 1 del módulo 1.1 |
+| `database/` | Consultas del módulo 1.2, datos de ejemplo y los tests de la parte 1 |
+| `compose.yaml` | PostgreSQL para tu ordenador, desde el módulo 1.2 |
 | `AGENTS.md` | Instrucciones para tu agente de código |
 | `.github/workflows/` | Pide la corrección en cada push a la rama del módulo |
 

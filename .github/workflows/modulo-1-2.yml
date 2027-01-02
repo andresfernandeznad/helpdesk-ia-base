@@ -1,0 +1,16 @@
+name: 'Módulo 1.2: Bases de datos'
+
+# Asks the official grader to check this repository. The tests it runs are the originals, so
+# changing the copies in database/src/test/.../grading does not change the result.
+# Mi Academia finds this workflow by its file name: do not rename it.
+on:
+  push:
+    branches: [modulo-1-2]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  grade:
+    uses: andresfernandeznad/helpdesk-ia-base/.github/workflows/grade-1-2.yml@grader

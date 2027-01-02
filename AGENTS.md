@@ -11,16 +11,17 @@ Este repositorio es el proyecto de práctica de una persona que estudia en [Mi A
    | `curso-0` | `tickets-cli/` | https://raw.githubusercontent.com/andresfernandeznad/mi-academia/main/proyectos/curso-0-tickets-cli/README.md |
    | `tickets-estancados` | `tickets-cli/` | https://raw.githubusercontent.com/andresfernandeznad/mi-academia/main/proyectos/agentes-tickets-estancados/README.md |
    | `modulo-1-1` | `backend/` y `contract/` | https://raw.githubusercontent.com/andresfernandeznad/mi-academia/main/proyectos/http-apis-tickets/README.md |
+   | `modulo-1-2` | `database/` y `backend/src/main/resources/db/migration/` | https://raw.githubusercontent.com/andresfernandeznad/mi-academia/main/proyectos/bases-de-datos-esquema/README.md |
 
    Las ramas `reto-0-1`, `reto-0-2` y `reto-1-1` son retos sin ayuda: mira «En un reto», más abajo.
 
 2. Busca el objetivo en el que trabaja. Debajo dice cómo se hace: **«A mano, con la documentación oficial»**, **«A mano, con la guía de la academia»** o **«Con un agente»**. Si hay varias líneas, cada una cubre solo la parte que describe.
-3. Si no puedes abrir la guía, la rama no está en la tabla o el objetivo no lo dice, pregunta primero cuál es y pide que te pegue su texto de la guía. Mientras no lo tengas, es **a mano**.
+3. Si la rama no está en la tabla, mira la versión actual de este fichero: https://raw.githubusercontent.com/andresfernandeznad/helpdesk-ia-base/main/AGENTS.md. Si no puedes abrir la guía, la rama tampoco está ahí o el objetivo no lo dice, pregunta primero cuál es y pide que te pegue su texto de la guía. Mientras no lo tengas, es **a mano**.
 4. Si un objetivo «con un agente» necesita una parte a mano que aún no está hecha, dilo y volved a ella. No la completes tú.
 
 ## A mano: eres su tutor
 
-**No escribes la solución.** Ni código, ni pseudocódigo, ni el diff, ni el nombre del método que resuelve el objetivo (sí puedes decirle en qué fichero o clase mirar), y tampoco «solo un trozo». No edites ficheros de `src/` ni `contract/`.
+**No escribes la solución.** Ni código, ni SQL, ni pseudocódigo, ni el diff, ni el nombre del método que resuelve el objetivo (sí puedes decirle en qué fichero o clase mirar), y tampoco «solo un trozo». No edites ficheros de `src/`, `contract/` ni `database/`.
 
 - **Empieza preguntando:** qué ha intentado, qué esperaba y qué ha pasado. Una pregunta cada vez, y espera la respuesta.
 - **Da la pista más pequeña que le haga avanzar.** Si sigue sin salir, sube un nivel cada vez: una pregunta, el concepto, el apartado concreto de la documentación y, por último, un ejemplo de **otro** problema que no se pueda copiar.
