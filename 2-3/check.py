@@ -363,7 +363,8 @@ def compose(stage):
         user = dict(line.split("=", 1) for line in database["Config"]["Env"]) if database else {}
         way = database and docker("exec", database["Id"], "psql", "-U", user.get("POSTGRES_USER", "postgres"), "-d", user.get("POSTGRES_DB", user.get("POSTGRES_USER", "postgres")),
                                   "-Atc", f"select travel from visits.visits where id = {booked['id']}", ok=False)
-        check(way == "6", "«visits» encuentra a «travel»", f"El camino guardado es «{way}», y «travel» dice 6 minutos: «visits» no llega a él. ¿Con qué dirección lo busca desde su contenedor?")
+        # From the last visit of technician 1 in V2 (postcode 28045) to customer 1 (28001)
+        check(way == "19", "«visits» encuentra a «travel»", f"El camino guardado es «{way}», y «travel» dice 19 minutos: «visits» no llega a él, o no le hace caso. ¿Con qué dirección lo busca desde su contenedor?")
 
         pid = visits["State"]["Pid"]
         sh(*([] if os.getuid() == 0 else ["sudo"]), "kill", "-9", pid)
@@ -572,7 +573,7 @@ def traces(stage):
     check(any(span.get("kind") == 3 for _, span in mine), "Se ve la espera", "No hay ningún tramo de la llamada a «travel».")
     # These arrived without a trace, so it is the program who decides if they are kept
     own = {span["traceId"] for _, span in spans() if span["traceId"] != trace and span.get("kind") == 2}
-    check(len(own) >= 6, "Se guardan todas las trazas", f"De seis peticiones que llegan sin traza empezada se han guardado {len(own)}. Spring guarda una de cada diez si no le dices otra cosa.")
+    check(len(own) >= 6, "Se guardan todas las trazas", f"De seis peticiones que llegan sin traza empezada se han guardado {len(own)}. Spring guarda una de cada diez si no le dices otra cosa. Dilo en application.yaml: el corrector no usa tu compose.yaml.")
     statements = [span for _, span in spans() if re.search(r"select", json.dumps(span), re.I)]
     check(statements, "Se ve el SQL", "Ningún tramo enseña las consultas a la base de datos.")
     seen = json.dumps([span for _, span in spans()], ensure_ascii=False)
@@ -655,11 +656,14 @@ def nine(stage):
     with ThreadPoolExecutor(60) as pool:
         bookings = [pool.submit(app.book, technician=n + 1) for n in range(30)]
         time.sleep(0.7)
+        # A bigger pool hides it: whoever waits for another program must not keep a transaction open
+        held = int(stage.sql("select count(*) from pg_stat_activity where state = 'idle in transaction' and now() - state_change > interval '300 ms'"))
         others = [pool.submit(app.get, f"/api/visits/{n + 1}") for n in range(20)]
         others = [task.result() for task in others]
         bookings = [task.result() for task in bookings]
     slow, bad = max(s for _, _, s in others), [status for status, _, _ in others if status != 200]
     check(not bad and slow < 1.5, "Lo demás sigue funcionando", f"Con «travel» parado y 30 personas reservando, ver una visita tarda hasta {slow:.1f} s" + (f" y {len(bad)} de 20 fallan." if bad else "."))
+    check(held == 0, "Nadie retiene lo que no usa", f"Mientras «travel» no contesta hay {held} conexiones con una transacción abierta y sin hacer nada. Con más conexiones tardaría más en pararse, pero se pararía igual.")
     worst = max(s for _, _, s in bookings)
     wrong = [status for status, _, _ in bookings if status != 201]
     if check(not wrong and worst < 7, "Se reserva con una estimación", f"Si «travel» no contesta en 2 segundos, se reserva contando 30 minutos de camino. {len(wrong)} de 30 reservas no dan 201, y la más lenta tarda {worst:.0f} s."):
@@ -700,8 +704,13 @@ def leak(stage):
 
 def midnight(stage):
     stage.postgres()
+    # Their code, started by our image: an option in their Dockerfile does not count as a fix
+    plain = "grade23-plain"
+    wrong = build(stage.root / "oncall/visits", plain, "-f", HERE / "runtime.Dockerfile")
+    if wrong:
+        raise Failed(f"El código no compila:\n{wrong}")
     for zone in ("UTC", "Asia/Tokyo"):
-        app = stage.visits(name=zone.split("/")[-1].lower(), env={"TZ": zone})
+        app = stage.visits(image=plain, name=zone.split("/")[-1].lower(), env={"TZ": zone})
         seen = [v["startsAt"] for v in app.get("/api/visits?day=2026-11-10")[1]]
         check("2026-11-09T23:20:00Z" in seen and "2026-11-10T23:20:00Z" not in seen, f"Con el servidor en {zone}",
               "La urgencia de las 00:20 del 10 de noviembre, hora de Madrid, tiene que salir en el listado del día 10, esté donde esté el servidor.")
