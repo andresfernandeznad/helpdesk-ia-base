@@ -1,0 +1,30 @@
+# The inherited database. Start it with "docker compose up -d --wait" from this folder.
+# It uses port 5433, so it can live next to the one of HelpDesk IA.
+# "docker compose stop" keeps the data; "docker compose down -v" deletes it.
+name: taller-datos
+services:
+  postgres:
+    image: postgres:18
+    command: ["-c", "shared_preload_libraries=pg_stat_statements"]
+    # So that "psql -f datos/semilla.sql" and "sh laboratorio/carga.sh" find the files of this folder
+    working_dir: /taller
+    ports:
+      - "127.0.0.1:5433:5432"
+    environment:
+      POSTGRES_USER: taller
+      POSTGRES_PASSWORD: taller
+      POSTGRES_DB: alquiler
+      # So that psql and pgbench connect without writing them every time
+      PGUSER: taller
+      PGPASSWORD: taller
+      PGDATABASE: alquiler
+    volumes:
+      - taller-data:/var/lib/postgresql
+      - .:/taller:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U taller -d alquiler"]
+      interval: 2s
+      retries: 30
+
+volumes:
+  taller-data:
