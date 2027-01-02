@@ -1,0 +1,117 @@
+name: 'Corrección 2.2'
+
+# Called from the repository of each learner. "github" is the caller here, so the first checkout
+# brings their code. Here it is the learner who writes the tests, so they are checked the other way
+# round: they have to pass with the right program, and to fail with each fault of 2-2/faults.json.
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Corrección
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: helpdesk
+          POSTGRES_PASSWORD: helpdesk
+          POSTGRES_DB: helpdesk
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U helpdesk"
+          --health-interval 2s
+          --health-retries 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/checkout@v7
+        with:
+          repository: andresfernandeznad/helpdesk-ia-base
+          ref: grader
+          path: .grader
+
+      - uses: actions/checkout@v7
+        with:
+          repository: andresfernandeznad/helpdesk-ia-base
+          ref: main
+          path: .original
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+          cache-dependency-path: compensations/api/pom.xml
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: compensations/*/package-lock.json
+
+      - name: Prepare the program that is checked
+        run: |
+          python3 .grader/2-2/prepare.py compensations .original/compensations checked
+          for part in web e2e; do (cd checked/$part && npm ci --no-audit --no-fund); done
+          (cd checked/e2e && npx playwright install --with-deps --only-shell chromium)
+          (cd compensations/web && npm ci --no-audit --no-fund)
+          docker pull -q postgres:18
+
+      # The app reads these steps by name: "Compile", and "Objetivo: <title>" for each tested objective
+      # of the guide (proyectos/tests-compensaciones/README.md in mi-academia). Every objective runs
+      # even if an earlier one fails, so one push says everything that is left.
+      - name: Compile
+        id: compile
+        run: |
+          (cd compensations/api && mvn --batch-mode --no-transfer-progress -q test-compile)
+          (cd compensations/web && npx ng build)
+
+      - name: 'Objetivo: Las reglas del dinero'
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        run: python3 .grader/2-2/find_faults.py checked 'Las reglas del dinero' rules
+
+      - name: 'Objetivo: El SQL, contra PostgreSQL'
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        run: python3 .grader/2-2/find_faults.py checked 'El SQL, contra PostgreSQL' database
+
+      - name: 'Objetivo: Un acuerdo para los dos lados'
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        run: python3 .grader/2-2/find_faults.py checked 'Un acuerdo para los dos lados' contract contract-web
+
+      - name: 'Objetivo: El programa de otra empresa'
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        run: python3 .grader/2-2/find_faults.py checked 'El programa de otra empresa' outside
+
+      - name: 'Objetivo: La pantalla en cada momento'
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        run: python3 .grader/2-2/find_faults.py checked 'La pantalla en cada momento' screen
+
+      - name: 'Objetivo: El test que falla a veces'
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        run: python3 .grader/2-2/find_faults.py checked 'El test que falla a veces' sometimes
+
+      - name: 'Objetivo: Un fichero que se abre bien'
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        run: python3 .grader/2-2/find_faults.py checked 'Un fichero que se abre bien' export
+
+      - name: 'Objetivo: Un viaje completo'
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        run: python3 .grader/2-2/find_faults.py checked 'Un viaje completo' journey
+
+      # The only one that looks at the learner's program, and not at their tests.
+      - name: 'Objetivo: Tres fallos heredados'
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        run: |
+          failed=0
+          cp -r .grader/2-2/tests/. compensations/
+          (cd compensations/api && mvn -q test '-Dtest=InheritedRuleTest,InheritedQueryTest' -Dsurefire.failIfNoSpecifiedTests=false) \
+            || { (cd compensations/api && python3 ../../.grader/.github/scripts/report-test-failures.py 'Tres fallos heredados' InheritedRuleTest InheritedQueryTest); failed=1; }
+          (cd compensations/web && npx ng test --watch=false '--include=**/inherited.spec.ts') \
+            || { echo '::error title=Tres fallos heredados | La pantalla::Queda un fallo en los importes que se ven en la pantalla.'; failed=1; }
+          exit $failed

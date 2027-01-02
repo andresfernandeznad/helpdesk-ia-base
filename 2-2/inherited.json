@@ -1,0 +1,17 @@
+[
+  [
+    "api/src/main/java/dev/miacademia/compensations/CompensationRules.java",
+    "        joined.set(joined.size() - 1, new Outage(last.start(), next.end()));",
+    "        Instant end = next.end().isAfter(last.end()) ? next.end() : last.end();\n        joined.set(joined.size() - 1, new Outage(last.start(), end));"
+  ],
+  [
+    "api/src/main/java/dev/miacademia/compensations/Credits.java",
+    "        where customer_id = :customer and started_at >= :from and started_at < :to",
+    "        where customer_id = :customer and started_at < :to and (ended_at is null or ended_at > :from)"
+  ],
+  [
+    "web/src/app/euros.ts",
+    "${String(cents % 100).padEnd(2, '0')}",
+    "${String(cents % 100).padStart(2, '0')}"
+  ]
+]
