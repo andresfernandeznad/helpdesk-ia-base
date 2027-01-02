@@ -1,0 +1,76 @@
+name: 'Corrección del taller de Java'
+
+# Called from the repository of each learner. "github" is the caller here, so the first checkout
+# brings their code and the second one, the original tests.
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Corrección
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: taller-java
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/checkout@v7
+        with:
+          repository: andresfernandeznad/helpdesk-ia-base
+          ref: grader
+          path: .grader
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+          cache-dependency-path: taller-java/pom.xml
+
+      # Overwrites the originals and keeps any test that the learner has added.
+      - name: Use the original tests
+        run: |
+          mkdir -p src/test
+          cp -r ../.grader/taller-java/test/. src/test/
+
+      # The app reads these steps by name: "Compile", and "Objetivo: <title>" for each tested objective
+      # of the guide (proyectos/curso-0-tickets-cli/TALLER.md in mi-academia). Every objective runs even
+      # if an earlier one fails, so one push says everything that is left.
+      - name: Compile
+        id: compile
+        run: mvn --batch-mode --no-transfer-progress test-compile
+
+      - name: 'Objetivo: Del aviso a la causa'
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        run: mvn --batch-mode --no-transfer-progress test -Dtest=MissingRateTest,FileErrorsTest || { python3 ../.grader/.github/scripts/report-test-failures.py 'Del aviso a la causa' MissingRateTest FileErrorsTest; exit 1; }
+
+      - name: 'Objetivo: Con el depurador'
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        run: mvn --batch-mode --no-transfer-progress test -Dtest=OneInvoicePerSiteTest,DiscountTest || { python3 ../.grader/.github/scripts/report-test-failures.py 'Con el depurador' OneInvoicePerSiteTest DiscountTest; exit 1; }
+
+      - name: 'Objetivo: Un test por fallo'
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        run: mvn --batch-mode --no-transfer-progress test -Dtest=MonthOfTheWorkTest,YearClosingTest || { python3 ../.grader/.github/scripts/report-test-failures.py 'Un test por fallo' MonthOfTheWorkTest YearClosingTest; exit 1; }
+
+      - name: 'Objetivo: Dinero exacto'
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        run: mvn --batch-mode --no-transfer-progress test -Dtest=ExactMoneyTest || { python3 ../.grader/.github/scripts/report-test-failures.py 'Dinero exacto' ExactMoneyTest; exit 1; }
+
+      - name: 'Objetivo: Una función nueva'
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        run: mvn --batch-mode --no-transfer-progress test -Dtest=AnnualContractTest || { python3 ../.grader/.github/scripts/report-test-failures.py 'Una función nueva' AnnualContractTest; exit 1; }
+
+      # Another Maven project: it does not depend on the program compiling.
+      - name: 'Objetivo: El build roto'
+        if: ${{ !cancelled() }}
+        working-directory: taller-java/build-roto
+        run: ../../.grader/.github/scripts/check-broken-build.sh ../../.grader/taller-java/build-roto
+
+      - name: 'Objetivo: Varios módulos'
+        if: ${{ !cancelled() }}
+        working-directory: taller-java/varios-modulos
+        run: ../../.grader/.github/scripts/check-modules.sh ../../.grader/taller-java/varios-modulos
