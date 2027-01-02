@@ -1,0 +1,96 @@
+name: 'Corrección del taller de datos'
+
+# Called from the repository of each learner. "github" is the caller here, so the first checkout
+# brings their code and the second one, the original tests, migrations and data.
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Corrección
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: taller
+          POSTGRES_PASSWORD: taller
+          POSTGRES_DB: alquiler
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U taller -d alquiler"
+          --health-interval 2s
+          --health-retries 30
+    defaults:
+      run:
+        working-directory: taller-datos
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/checkout@v7
+        with:
+          repository: andresfernandeznad/helpdesk-ia-base
+          ref: grader
+          path: .grader
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+          cache-dependency-path: taller-datos/pom.xml
+
+      # Overwrites the originals and keeps the tests that the learner has added.
+      # target/original has the first four migrations and the data as they were given.
+      - name: Use the original tests
+        run: |
+          mkdir -p src/test target
+          cp -r ../.grader/taller-datos/test/. src/test/
+          cp -r ../.grader/taller-datos/original target/original
+          cp ../.grader/taller-datos/pom.xml pom.xml
+
+      # The app reads these steps by name: "Compile", and "Objetivo: <title>" for each tested objective
+      # of the guide (proyectos/bases-de-datos-esquema/TALLER.md in mi-academia). Every objective runs even
+      # if an earlier one fails, so one push says everything that is left.
+      - name: Compile
+        id: compile
+        run: mvn --batch-mode --no-transfer-progress test-compile
+
+      - name: 'Objetivo: Lo que el esquema no dice'
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        run: mvn --batch-mode --no-transfer-progress test -Dtest=FindingsTest || { python3 ../.grader/.github/scripts/report-test-failures.py 'Lo que el esquema no dice' FindingsTest; exit 1; }
+
+      - name: 'Objetivo: La migración que falla'
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        run: mvn --batch-mode --no-transfer-progress test -Dtest=CleanupTest || { python3 ../.grader/.github/scripts/report-test-failures.py 'La migración que falla' CleanupTest; exit 1; }
+
+      - name: 'Objetivo: Encuentra la consulta culpable'
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        run: mvn --batch-mode --no-transfer-progress test -Dtest=SlowQueryTest || { python3 ../.grader/.github/scripts/report-test-failures.py 'Encuentra la consulta culpable' SlowQueryTest; exit 1; }
+
+      - name: 'Objetivo: Traspasos sin interbloqueos'
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        run: mvn --batch-mode --no-transfer-progress test -Dtest=TransferTest || { python3 ../.grader/.github/scripts/report-test-failures.py 'Traspasos sin interbloqueos' TransferTest; exit 1; }
+
+      - name: 'Objetivo: Cambia la tabla sin parar el mostrador'
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        run: mvn --batch-mode --no-transfer-progress test -Dtest=OnlineMigrationTest || { python3 ../.grader/.github/scripts/report-test-failures.py 'Cambia la tabla sin parar el mostrador' OnlineMigrationTest; exit 1; }
+
+      - name: 'Objetivo: Importa el catálogo dos veces'
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        run: mvn --batch-mode --no-transfer-progress test -Dtest=ImportTest || { python3 ../.grader/.github/scripts/report-test-failures.py 'Importa el catálogo dos veces' ImportTest; exit 1; }
+
+      - name: 'Objetivo: El informe del año'
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        run: |
+          # First the tests written by the learner. Fails if there are none.
+          mvn --batch-mode --no-transfer-progress test -DfailIfNoTests=true '-Dtest=!dev.miacademia.taller.datos.correccion.**' || { echo "::error title=El informe del año | Tus tests::Falla alguno de tus tests, o todavía no has escrito ninguno."; exit 1; }
+          mvn --batch-mode --no-transfer-progress test -Dtest=YearReportTest || { python3 ../.grader/.github/scripts/report-test-failures.py 'El informe del año' YearReportTest; exit 1; }
+
+      - name: 'Objetivo: Permisos justos'
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        run: mvn --batch-mode --no-transfer-progress test -Dtest=PermissionsTest || { python3 ../.grader/.github/scripts/report-test-failures.py 'Permisos justos' PermissionsTest; exit 1; }
