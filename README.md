@@ -15,7 +15,7 @@ Este repositorio es el **punto de partida**, no una solución. El operador es un
 | [Desarrollar con agentes: tickets estancados](https://andresfernandeznad.github.io/mi-academia/m/desarrollar-con-agentes/proyecto) | `tickets-estancados` |
 | [Módulo 1.1: API de avisos](https://andresfernandeznad.github.io/mi-academia/m/http-apis/proyecto) | `modulo-1-1` |
 
-Cuando termines un ejercicio, sustituye este README por el tuyo. La guía explica qué contar.
+La guía de cada ejercicio explica qué contar y en qué README: el del Curso 0 va en `tickets-cli`, y el del módulo 1.1 sustituye a este.
 
 ## Tu tutor
 
