@@ -1,0 +1,21 @@
+spring:
+  application:
+    name: compensations
+  datasource:
+    # The PostgreSQL of compose.yaml, in its own schema
+    url: jdbc:postgresql://${HELPDESK_DB_SERVER:localhost:5432}/${HELPDESK_DB_NAME:helpdesk}?currentSchema=compensations
+    username: ${HELPDESK_DB_USER:helpdesk}
+    password: ${HELPDESK_DB_PASSWORD:helpdesk}
+  flyway:
+    default-schema: compensations
+  web:
+    resources:
+      # The screen, once it is built
+      static-locations: file:../web/dist/web/browser/
+server:
+  port: 8090
+
+# The accounting program of the operator
+accounting:
+  url: ${ACCOUNTING_URL:http://localhost:8099}
+  timeout: 2s

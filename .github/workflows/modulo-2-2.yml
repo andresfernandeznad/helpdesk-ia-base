@@ -1,0 +1,16 @@
+name: 'Módulo 2.2: Tests de verdad'
+
+# Asks the official grader to check your tests: they have to pass with the right program, and to
+# fail with each of the faults that it plants. It takes about 15 minutes.
+# Mi Academia finds this workflow by its file name: do not rename it.
+on:
+  push:
+    branches: [modulo-2-2]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  grade:
+    uses: andresfernandeznad/helpdesk-ia-base/.github/workflows/grade-2-2.yml@grader

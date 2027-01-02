@@ -1,0 +1,28 @@
+name: 'Abonos'
+
+# Your own suite, with your own program. It is yours: for now it only runs the tests of the API.
+on:
+  push:
+    branches: [main, modulo-2-2]
+    paths: ['compensations/**', '.github/workflows/compensations.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    # Not in the repository with the starting point, where there is nothing to check yet
+    if: github.repository != 'andresfernandeznad/helpdesk-ia-base'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+          cache-dependency-path: compensations/api/pom.xml
+      - name: API
+        working-directory: compensations/api
+        run: mvn --batch-mode --no-transfer-progress test
