@@ -3,6 +3,7 @@ package dev.miacademia.tickets;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -28,6 +29,13 @@ class TicketImporterTest {
         var result = importer.importLines(List.of("T-1;ALTA;ABIERTO;2026-10-30"));
 
         assertThat(result.tickets()).extracting(Ticket::id).containsExactly("T-1");
+    }
+
+    @Test
+    void onlyTheExactHeaderIsSkipped() {
+        var result = importer.importLines(List.of("id-7;ALTA;ABIERTO;2026-10-30"));
+
+        assertThat(result.tickets()).extracting(Ticket::id).containsExactly("id-7");
     }
 
     @Test
@@ -78,6 +86,41 @@ class TicketImporterTest {
         var result = importer.importLines(List.of("T-1;ALTA;ABIERTO;2026-10-30"));
 
         assertThat(result.tickets()).isUnmodifiable();
+        assertThat(result.errors()).isUnmodifiable();
+    }
+
+    @Test
+    void emptyColumnsCountAsColumns() {
+        var result = importer.importLines(List.of(
+                "T-1;ALTA;ABIERTO;2026-10-30;",
+                "T-2;ALTA;ABIERTO;",
+                "T-3;;ABIERTO;2026-10-30"));
+
+        assertThat(result.tickets()).isEmpty();
+        assertThat(result.errors()).hasSize(3);
+        assertThat(result.errors().get(0)).as("Cinco columnas, la última vacía").contains("Línea 1", "4 columnas");
+        assertThat(result.errors().get(1)).as("Cuatro columnas, sin fecha").contains("Línea 2").doesNotContain("4 columnas");
+        assertThat(result.errors().get(2)).as("Cuatro columnas, sin prioridad").contains("Línea 3").doesNotContain("4 columnas");
+    }
+
+    @Test
+    void anInvalidLineDoesNotReserveItsId() {
+        var result = importer.importLines(List.of(
+                "T-1;URGENTISIMA;ABIERTO;2026-10-30",
+                "T-1;ALTA;ABIERTO;2026-10-30"));
+
+        assertThat(result.tickets()).extracting(Ticket::id).containsExactly("T-1");
+        assertThat(result.errors()).singleElement().asString().contains("Línea 1");
+    }
+
+    @Test
+    void theResultKeepsItsOwnCopyOfTheLists() {
+        var errors = new ArrayList<>(List.of("Línea 1: error"));
+        var result = new ImportResult(List.of(), errors);
+
+        errors.clear();
+
+        assertThat(result.errors()).containsExactly("Línea 1: error");
         assertThat(result.errors()).isUnmodifiable();
     }
 }

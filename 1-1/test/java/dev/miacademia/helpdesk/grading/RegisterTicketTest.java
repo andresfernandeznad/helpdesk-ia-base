@@ -63,4 +63,18 @@ class RegisterTicketTest extends ApiTest {
     void anUnknownKeyIsNotAServerFailure() {
         assertThat(get("no-existe").statusCode()).isEqualTo(404);
     }
+
+    @Test
+    void theMomentOfRegistrationHasMilliseconds() {
+        for (int i = 0; i < 5; i++) {
+            var createdAt = OffsetDateTime.parse(json(created()).get("createdAt").asString());
+
+            assertThat(createdAt.getNano() % 1_000_000).as("createdAt, %s, más allá de los milisegundos", createdAt).isZero();
+        }
+    }
+
+    @Test
+    void theVersionIsStrong() {
+        assertThat(etag(created())).as("If-Match no admite un ETag débil (W/)").startsWith("\"").endsWith("\"");
+    }
 }
