@@ -16,6 +16,7 @@ Este repositorio es el **punto de partida**, no una solución. El operador es un
 | [Desarrollar con agentes: tickets estancados](https://andresfernandeznad.github.io/mi-academia/m/desarrollar-con-agentes/proyecto) | `tickets-estancados` |
 | [Taller de agentes: el programa que dejó otro](https://andresfernandeznad.github.io/mi-academia/m/desarrollar-con-agentes/taller) | `taller-agentes` |
 | [Módulo 1.1: API de avisos](https://andresfernandeznad.github.io/mi-academia/m/http-apis/proyecto) | `modulo-1-1` |
+| [Taller de HTTP: las recogidas que nadie encuentra](https://andresfernandeznad.github.io/mi-academia/m/http-apis/taller) | `taller-http` |
 | [Módulo 1.2: la base de datos](https://andresfernandeznad.github.io/mi-academia/m/bases-de-datos/proyecto) | `modulo-1-2` |
 | [Módulo 1.3: la API con PostgreSQL](https://andresfernandeznad.github.io/mi-academia/m/spring-boot-persistencia/proyecto) | `modulo-1-3` |
 | [Módulo 1.4: el reparto de una avería](https://andresfernandeznad.github.io/mi-academia/m/concurrencia-jvm/proyecto) | `modulo-1-4` |

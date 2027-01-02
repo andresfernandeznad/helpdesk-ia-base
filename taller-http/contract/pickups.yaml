@@ -1,0 +1,127 @@
+openapi: 3.1.0
+info:
+  title: Recogidas
+  version: 1.0.0
+  description: API con la que las tiendas piden que se recojan sus paquetes.
+servers:
+  - url: http://localhost:8080
+paths:
+  /pickups:
+    post:
+      operationId: registerPickup
+      summary: Pide una recogida
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NewPickup' }
+      responses:
+        '200':
+          description: Recogida registrada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Pickup' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+    get:
+      operationId: listPickups
+      summary: Recogidas de una tienda, por hora
+      parameters:
+        - { name: shop, in: query, required: true, schema: { type: string } }
+        - { name: day, in: query, schema: { type: string, format: date } }
+      responses:
+        '200':
+          description: Lista, que puede estar vacía
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Pickup' }
+        '400': { $ref: '#/components/responses/Problem' }
+  /pickups/{reference}:
+    parameters:
+      - { name: reference, in: path, required: true, schema: { type: string } }
+    get:
+      operationId: findPickup
+      summary: Una recogida
+      responses:
+        '200':
+          description: La recogida
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Pickup' }
+        '404': { $ref: '#/components/responses/Problem' }
+    patch:
+      operationId: changePickup
+      summary: Cambia solo los campos que llegan
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PickupChange' }
+      responses:
+        '200':
+          description: La recogida, ya cambiada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Pickup' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+    delete:
+      operationId: cancelPickup
+      summary: Anula la recogida
+      responses:
+        '200':
+          description: La recogida, anulada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Pickup' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+components:
+  responses:
+    Problem:
+      description: No se ha podido hacer
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+  schemas:
+    NewPickup:
+      type: object
+      required: [reference, shop, address, grams, collectAt]
+      properties:
+        reference: { type: string, description: La elige la tienda }
+        shop: { type: string }
+        address: { type: string }
+        grams: { type: integer, minimum: 1, maximum: 30000 }
+        collectAt: { type: string, format: date-time }
+        notes: { type: string }
+    PickupChange:
+      type: object
+      additionalProperties: false
+      properties:
+        address: { type: string }
+        collectAt: { type: string, format: date-time }
+        notes: { type: string }
+    Pickup:
+      type: object
+      additionalProperties: false
+      required: [reference, shop, address, grams, collectAt, notes, status]
+      properties:
+        reference: { type: string }
+        shop: { type: string }
+        address: { type: string }
+        grams: { type: integer }
+        collectAt: { type: string, format: date-time }
+        notes: { type: string }
+        status: { enum: [PENDIENTE, ASIGNADA, RECOGIDA, ANULADA] }
+    Problem:
+      type: object
+      required: [title, status]
+      properties:
+        type: { type: string }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        instance: { type: string }
