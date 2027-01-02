@@ -39,6 +39,13 @@ class TicketImporterTest {
     }
 
     @Test
+    void aTicketWhoseIdIsIdIsNotAHeader() {
+        var result = importer.importLines(List.of("id;ALTA;ABIERTO;2026-10-30"));
+
+        assertThat(result.tickets()).extracting(Ticket::id).containsExactly("id");
+    }
+
+    @Test
     void ignoresBlankLinesButKeepsCountingThem() {
         var result = importer.importLines(List.of(
                 "id;prioridad;estado;creado",
@@ -82,6 +89,26 @@ class TicketImporterTest {
     }
 
     @Test
+    void spacesAroundTheIdDoNotHideARepeatedId() {
+        var result = importer.importLines(List.of(
+                "T-1;ALTA;ABIERTO;2026-10-30",
+                " T-1 ;BAJA;CERRADO;2026-10-31"));
+
+        assertThat(result.tickets()).extracting(Ticket::id).containsExactly("T-1");
+        assertThat(result.errors()).singleElement().asString().contains("Línea 2", "T-1");
+    }
+
+    @Test
+    void aHeaderAfterTheFirstLineIsAnInvalidLine() {
+        var result = importer.importLines(List.of(
+                "T-1;ALTA;ABIERTO;2026-10-30",
+                "id;prioridad;estado;creado"));
+
+        assertThat(result.tickets()).extracting(Ticket::id).containsExactly("T-1");
+        assertThat(result.errors()).singleElement().asString().contains("Línea 2");
+    }
+
+    @Test
     void returnsResultsThatCannotBeModified() {
         var result = importer.importLines(List.of("T-1;ALTA;ABIERTO;2026-10-30"));
 
@@ -115,11 +142,15 @@ class TicketImporterTest {
 
     @Test
     void theResultKeepsItsOwnCopyOfTheLists() {
+        var tickets = new ArrayList<>(List.of(
+                new Ticket("T-1", Priority.HIGH, Status.OPEN, LocalDate.of(2026, 10, 30))));
         var errors = new ArrayList<>(List.of("Línea 1: error"));
-        var result = new ImportResult(List.of(), errors);
+        var result = new ImportResult(tickets, errors);
 
+        tickets.clear();
         errors.clear();
 
+        assertThat(result.tickets()).extracting(Ticket::id).containsExactly("T-1");
         assertThat(result.errors()).containsExactly("Línea 1: error");
         assertThat(result.errors()).isUnmodifiable();
     }
