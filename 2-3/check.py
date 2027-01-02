@@ -709,6 +709,8 @@ def midnight(stage):
     wrong = build(stage.root / "oncall/visits", plain, "-f", HERE / "runtime.Dockerfile")
     if wrong:
         raise Failed(f"El código no compila:\n{wrong}")
+    changed = [file.name for file in (stage.root / "oncall/visits/src/main").rglob("*.java") if re.search(r"TimeZone\.setDefault|setProperty\(\s*\"user\.timezone", file.read_text())]
+    check(not changed, "Sin cambiar la zona de todo el programa", f"{', '.join(changed)} cambia la zona de Java entera. El día de Madrid se dice donde se usa.")
     for zone in ("UTC", "Asia/Tokyo"):
         app = stage.visits(image=plain, name=zone.split("/")[-1].lower(), env={"TZ": zone})
         seen = [v["startsAt"] for v in app.get("/api/visits?day=2026-11-10")[1]]
