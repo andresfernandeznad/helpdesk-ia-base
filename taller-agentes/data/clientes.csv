@@ -1,0 +1,11 @@
+id;nombre;telefono;zona;plan;alta
+C-01;Aurora Peña;600 100 201;Ribera;FIBRA;2019-03-01
+C-02;Bar La Esquina;600 100 202;Ribera;NEGOCIO;2021-06-15
+C-03;Bar La Esquina (almacén);+34 600 100 202;Ribera;BASICO;2024-02-01
+C-04;Damián Soto;600-100-204;Ribera;BASICO;2018-09-20
+C-05;Elisa Marín;600 100 205;Monte Alto;FIBRA;2026-04-20
+C-06;Farmacia Ruiz;600 100 206;Monte Alto;NEGOCIO;2020-01-10
+C-07;Gema Ortiz;0034 600 100 207;Ribera;FIBRA;2022-11-05
+C-08;Hugo Vidal;600.100.208;Centro;BASICO;2017-05-30
+C-09;Inés Cano;600 100 209;Centro;FIBRA;2023-08-14
+C-10;Iván Cano;600100209;Centro;BASICO;2025-01-07

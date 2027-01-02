@@ -11,6 +11,7 @@ Este repositorio es el proyecto de práctica de una persona que estudia en [Mi A
    | `curso-0` | `tickets-cli/` | https://raw.githubusercontent.com/andresfernandeznad/mi-academia/main/proyectos/curso-0-tickets-cli/README.md |
    | `taller-java` | `taller-java/` | https://raw.githubusercontent.com/andresfernandeznad/mi-academia/main/proyectos/curso-0-tickets-cli/TALLER.md |
    | `tickets-estancados` | `tickets-cli/` | https://raw.githubusercontent.com/andresfernandeznad/mi-academia/main/proyectos/agentes-tickets-estancados/README.md |
+   | `taller-agentes` | `taller-agentes/` | https://raw.githubusercontent.com/andresfernandeznad/mi-academia/main/proyectos/agentes-tickets-estancados/TALLER.md |
    | `modulo-1-1` | `backend/` y `contract/` | https://raw.githubusercontent.com/andresfernandeznad/mi-academia/main/proyectos/http-apis-tickets/README.md |
    | `modulo-1-2` | `database/` y `backend/src/main/resources/db/migration/` | https://raw.githubusercontent.com/andresfernandeznad/mi-academia/main/proyectos/bases-de-datos-esquema/README.md |
    | `modulo-1-3` | `backend/` y `contract/` | https://raw.githubusercontent.com/andresfernandeznad/mi-academia/main/proyectos/spring-boot-persistencia-avisos/README.md |

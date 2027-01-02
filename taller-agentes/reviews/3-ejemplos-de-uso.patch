@@ -1,0 +1,60 @@
+diff --git a/taller-agentes/src/main/java/dev/miacademia/outages/Main.java b/taller-agentes/src/main/java/dev/miacademia/outages/Main.java
+index 4cd7f24..e83a9e8 100644
+--- a/taller-agentes/src/main/java/dev/miacademia/outages/Main.java
++++ b/taller-agentes/src/main/java/dev/miacademia/outages/Main.java
+@@ -12,7 +12,10 @@ public final class Main {
+     private static final String USAGE = """
+             Uso:
+               Main avisos <corte> <carpeta de datos>
+-              Main compensaciones <aaaa-mm> <carpeta de datos>""";
++              Main compensaciones <aaaa-mm> <carpeta de datos>
++            Ejemplos:
++              Main avisos A-01 data
++              Main compensaciones 2026-04 data""";
+ 
+     private Main() {
+     }
+diff --git a/taller-agentes/src/main/java/dev/miacademia/outages/NoticeText.java b/taller-agentes/src/main/java/dev/miacademia/outages/NoticeText.java
+index 5432068..733d12f 100644
+--- a/taller-agentes/src/main/java/dev/miacademia/outages/NoticeText.java
++++ b/taller-agentes/src/main/java/dev/miacademia/outages/NoticeText.java
+@@ -6,8 +6,8 @@ import java.time.format.DateTimeFormatter;
+ /** What the message says. A message longer than 160 characters is charged twice. */
+ final class NoticeText {
+ 
+-    private static final DateTimeFormatter HOUR = DateTimeFormatter.ofPattern("HH:mm");
+-    private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("dd/MM");
++    private static final DateTimeFormatter HOUR = DateTimeFormatter.ofPattern("H:mm");
++    private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM");
+ 
+     private NoticeText() {
+     }
+@@ -15,7 +15,7 @@ final class NoticeText {
+     static String of(Outage outage) {
+         String hours = HOUR.format(outage.start()) + " a " + HOUR.format(outage.end());
+         return switch (outage.kind()) {
+-            case PROGRAMADO -> "Corte programado en " + outage.zone() + " el " + DAY.format(outage.start())
++            case PROGRAMADO -> "Corte programado en " + outage.zone() + " el " + DATE.format(outage.start())
+                     + ", de " + hours + ". Disculpa las molestias.";
+             case AVERIA -> "Hay una averia en " + outage.zone() + ". Prevemos resolverla a las "
+                     + HOUR.format(outage.end()) + ". Disculpa las molestias.";
+diff --git a/taller-agentes/src/main/java/dev/miacademia/outages/util/Money.java b/taller-agentes/src/main/java/dev/miacademia/outages/util/Money.java
+index 81a2207..de66a98 100644
+--- a/taller-agentes/src/main/java/dev/miacademia/outages/util/Money.java
++++ b/taller-agentes/src/main/java/dev/miacademia/outages/util/Money.java
+@@ -1,5 +1,7 @@
+ package dev.miacademia.outages.util;
+ 
++import java.math.BigDecimal;
++
+ /** Cents to text, as the accounting program reads them. */
+ public final class Money {
+ 
+@@ -7,6 +9,6 @@ public final class Money {
+     }
+ 
+     public static String format(long cents) {
+-        return "%d,%02d".formatted(cents / 100, cents % 100);
++        return BigDecimal.valueOf(cents, 2).toPlainString().replace('.', ',');
+     }
+ }

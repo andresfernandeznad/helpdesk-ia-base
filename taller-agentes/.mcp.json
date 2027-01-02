@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "incidencias": {
+      "command": "node",
+      "args": ["tools/incidents-mcp/index.js"],
+      "env": { "INCIDENTS_DIR": "tools/incidencias" }
+    }
+  }
+}
