@@ -14,6 +14,7 @@ Este repositorio es el proyecto de práctica de una persona que estudia en [Mi A
    | `modulo-1-2` | `database/` y `backend/src/main/resources/db/migration/` | https://raw.githubusercontent.com/andresfernandeznad/mi-academia/main/proyectos/bases-de-datos-esquema/README.md |
    | `modulo-1-3` | `backend/` y `contract/` | https://raw.githubusercontent.com/andresfernandeznad/mi-academia/main/proyectos/spring-boot-persistencia-avisos/README.md |
    | `modulo-1-4` | `assignment/` | https://raw.githubusercontent.com/andresfernandeznad/mi-academia/main/proyectos/concurrencia-asignacion/README.md |
+   | `modulo-1-5` | `backend/` y `contract/` | https://raw.githubusercontent.com/andresfernandeznad/mi-academia/main/proyectos/seguridad-acceso/README.md |
 
    Las ramas que empiezan por `reto-` son retos sin ayuda: mira «En un reto», más abajo.
 

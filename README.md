@@ -17,6 +17,7 @@ Este repositorio es el **punto de partida**, no una solución. El operador es un
 | [Módulo 1.2: la base de datos](https://andresfernandeznad.github.io/mi-academia/m/bases-de-datos/proyecto) | `modulo-1-2` |
 | [Módulo 1.3: la API con PostgreSQL](https://andresfernandeznad.github.io/mi-academia/m/spring-boot-persistencia/proyecto) | `modulo-1-3` |
 | [Módulo 1.4: el reparto de una avería](https://andresfernandeznad.github.io/mi-academia/m/concurrencia-jvm/proyecto) | `modulo-1-4` |
+| [Módulo 1.5: la API sale a internet](https://andresfernandeznad.github.io/mi-academia/m/seguridad-web/proyecto) | `modulo-1-5` |
 
 La guía de cada ejercicio explica qué contar y en qué README: el del Curso 0 va en `tickets-cli`, y el del módulo 1.1 sustituye a este.
 
