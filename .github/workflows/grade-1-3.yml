@@ -1,0 +1,90 @@
+name: 'Corrección 1.3'
+
+# Called from the repository of each learner. "github" is the caller here, so the first checkout
+# brings their code and the second one, the original tests.
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Corrección
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: helpdesk
+          POSTGRES_PASSWORD: helpdesk
+          POSTGRES_DB: helpdesk
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U helpdesk"
+          --health-interval 2s
+          --health-retries 30
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/checkout@v7
+        with:
+          repository: andresfernandeznad/helpdesk-ia-base
+          ref: grader
+          path: .grader
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+
+      - name: Use the original tests
+        run: |
+          rm -rf src/test/java/dev/miacademia/helpdesk/persistence src/test/java/dev/miacademia/helpdesk/grading src/test/resources/grading
+          mkdir -p src/test
+          cp -r ../.grader/1-3/test/. src/test/
+
+      # The app reads these steps by name: "Compile", and "Objetivo: <title>" for each tested objective
+      # of the guide (proyectos/spring-boot-persistencia-avisos/README.md in mi-academia). Every objective
+      # runs even if an earlier one fails, so one push says everything that is left.
+      - name: Compile
+        id: compile
+        run: mvn --batch-mode --no-transfer-progress test-compile
+
+      - name: 'Objetivo: Sobrevivir a un reinicio'
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        run: mvn --batch-mode --no-transfer-progress test '-Dtest=SurvivesRestartTest' || { python3 ../.grader/.github/scripts/report-test-failures.py 'Sobrevivir a un reinicio' SurvivesRestartTest; exit 1; }
+
+      - name: 'Objetivo: El mismo contrato'
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        run: mvn --batch-mode --no-transfer-progress test '-Dtest=RegisterTicketTest,ExplainErrorsTest,CorrectTicketTest' || { python3 ../.grader/.github/scripts/report-test-failures.py 'El mismo contrato' RegisterTicketTest ExplainErrorsTest CorrectTicketTest; exit 1; }
+
+      - name: 'Objetivo: Editar desde dos servidores'
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        run: mvn --batch-mode --no-transfer-progress test '-Dtest=ConcurrentEditTest' || { python3 ../.grader/.github/scripts/report-test-failures.py 'Editar desde dos servidores' ConcurrentEditTest; exit 1; }
+
+      - name: 'Objetivo: Reintentar contra dos servidores'
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        run: mvn --batch-mode --no-transfer-progress test '-Dtest=SafeRetryTest' || { python3 ../.grader/.github/scripts/report-test-failures.py 'Reintentar contra dos servidores' SafeRetryTest; exit 1; }
+
+      - name: 'Objetivo: Historial, o todo o nada'
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        run: mvn --batch-mode --no-transfer-progress test '-Dtest=HistoryTest' || { python3 ../.grader/.github/scripts/report-test-failures.py 'Historial, o todo o nada' HistoryTest; exit 1; }
+
+      # Tests outside the "persistence" package, written by the learner. Fails if there are none.
+      # They start their own PostgreSQL with Testcontainers: the runner has Docker.
+      - name: 'Objetivo: Tests propios contra PostgreSQL'
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        run: >-
+          mvn --batch-mode --no-transfer-progress test '-Dtest=!dev.miacademia.helpdesk.persistence.**'
+          || { echo "::error title=Tests propios contra PostgreSQL | Tus tests::Falla alguno de tus tests, o todavía no has escrito ninguno."; exit 1; }
+
+      - name: 'Objetivo: Listado desde la base de datos'
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        run: mvn --batch-mode --no-transfer-progress test '-Dtest=PendingListTest' || { python3 ../.grader/.github/scripts/report-test-failures.py 'Listado desde la base de datos' PendingListTest; exit 1; }

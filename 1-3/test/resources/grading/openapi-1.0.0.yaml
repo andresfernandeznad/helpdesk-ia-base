@@ -1,0 +1,207 @@
+openapi: 3.1.1
+info:
+  title: HelpDesk IA API
+  version: 1.0.0
+  description: |
+    Entrada única de avisos de un operador local de internet.
+
+    Reglas comunes:
+    - Todos los errores usan `application/problem+json` (RFC 9457).
+    - 400: la petición no se puede leer o le falta una cabecera obligatoria.
+    - 422: se lee bien, pero algún dato no es válido. `errors` dice cuál.
+    - Ningún error enseña nombres de clases, trazas ni mensajes de librerías.
+paths:
+  /tickets:
+    post:
+      operationId: createTicket
+      summary: Registra un aviso
+      description: |
+        `Idempotency-Key` identifica la operación, no el intento: quien reintenta repite la clave.
+        - Misma clave y mismo contenido: devuelve el resultado del primer intento, sin crear otro aviso.
+        - Misma clave y otro contenido: 422.
+        - Misma clave con el primer intento aún en curso: 409, o esperar y devolver su resultado.
+        - Solo se recuerdan los avisos creados: una clave rechazada por datos no válidos se puede volver a usar.
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema: { type: string, minLength: 1 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NewTicket" }
+      responses:
+        "201":
+          description: Aviso registrado
+          headers:
+            Location:
+              description: Dirección del aviso
+              required: true
+              schema: { type: string }
+            ETag:
+              description: Versión del aviso, como ETag fuerte (entre comillas y sin `W/`)
+              required: true
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Ticket" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "415": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/InvalidData" }
+  /tickets/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: findTicket
+      summary: Consulta un aviso con su clave
+      parameters:
+        - name: If-None-Match
+          in: header
+          schema: { type: string }
+      responses:
+        "200":
+          description: El aviso
+          headers:
+            ETag:
+              required: true
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Ticket" }
+        "304":
+          description: No ha cambiado desde la versión indicada; sin cuerpo
+          headers:
+            ETag:
+              required: true
+              schema: { type: string }
+        "404": { $ref: "#/components/responses/Problem" }
+    patch:
+      operationId: updateTicket
+      summary: Corrige una parte del aviso
+      description: |
+        JSON Merge Patch (RFC 7396). Se aplica entero o no se aplica.
+        - `null` borra `contactPhone` o `assignee`; en los demás campos no es válido (422).
+        - `id` y `createdAt` no se pueden cambiar (422).
+        - Un campo que no existe tampoco es válido (422): un nombre mal escrito no debe parecer un cambio guardado.
+      parameters:
+        - name: If-Match
+          in: header
+          required: true
+          description: Versión sobre la que se hizo el cambio. Sin ella, 428.
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/merge-patch+json:
+            schema: { $ref: "#/components/schemas/TicketPatch" }
+      responses:
+        "200":
+          description: El aviso corregido
+          headers:
+            ETag:
+              required: true
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Ticket" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "412": { $ref: "#/components/responses/Problem" }
+        "415": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/InvalidData" }
+        "428": { $ref: "#/components/responses/Problem" }
+components:
+  responses:
+    Problem:
+      description: Error
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    InvalidData:
+      description: Algún dato no es válido
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/InvalidData" }
+  schemas:
+    Category:
+      description: Avería o corte, factura, o consulta
+      type: string
+      enum: [OUTAGE, BILLING, QUESTION]
+    Status:
+      type: string
+      enum: [OPEN, IN_PROGRESS, CLOSED]
+    Town:
+      type: string
+      pattern: '\S'
+      maxLength: 100
+    Description:
+      type: string
+      pattern: '\S'
+      maxLength: 2000
+    NewTicket:
+      type: object
+      required: [category, town, description]
+      properties:
+        category: { $ref: "#/components/schemas/Category" }
+        town: { $ref: "#/components/schemas/Town" }
+        description: { $ref: "#/components/schemas/Description" }
+        contactPhone: { type: [string, "null"] }
+    TicketPatch:
+      type: object
+      properties:
+        category: { $ref: "#/components/schemas/Category" }
+        town: { $ref: "#/components/schemas/Town" }
+        description: { $ref: "#/components/schemas/Description" }
+        status: { $ref: "#/components/schemas/Status" }
+        contactPhone: { type: [string, "null"] }
+        assignee: { type: [string, "null"] }
+    Ticket:
+      type: object
+      required: [id, category, town, description, contactPhone, status, assignee, createdAt]
+      properties:
+        id:
+          description: Clave con la que el cliente sigue su caso
+          type: string
+          minLength: 1
+        category: { $ref: "#/components/schemas/Category" }
+        town: { $ref: "#/components/schemas/Town" }
+        description: { $ref: "#/components/schemas/Description" }
+        contactPhone: { type: [string, "null"] }
+        status:
+          description: Un aviso nuevo empieza en OPEN
+          $ref: "#/components/schemas/Status"
+        assignee: { type: [string, "null"] }
+        createdAt:
+          description: Momento del registro, con precisión de milisegundos
+          type: string
+          format: date-time
+    Problem:
+      type: object
+      required: [title, status]
+      properties:
+        type: { type: string }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+    InvalidData:
+      type: object
+      required: [title, status, errors]
+      properties:
+        type: { type: string }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        errors:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            required: [field, message]
+            properties:
+              field: { description: Nombre del campo o de la cabecera, type: string }
+              message: { type: string }
