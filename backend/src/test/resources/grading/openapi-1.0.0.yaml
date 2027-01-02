@@ -40,7 +40,7 @@ paths:
               required: true
               schema: { type: string }
             ETag:
-              description: Versión del aviso
+              description: Versión del aviso, como ETag fuerte (entre comillas y sin `W/`)
               required: true
               schema: { type: string }
           content:
@@ -48,6 +48,7 @@ paths:
               schema: { $ref: "#/components/schemas/Ticket" }
         "400": { $ref: "#/components/responses/Problem" }
         "409": { $ref: "#/components/responses/Problem" }
+        "415": { $ref: "#/components/responses/Problem" }
         "422": { $ref: "#/components/responses/InvalidData" }
   /tickets/{id}:
     parameters:
@@ -74,6 +75,10 @@ paths:
               schema: { $ref: "#/components/schemas/Ticket" }
         "304":
           description: No ha cambiado desde la versión indicada; sin cuerpo
+          headers:
+            ETag:
+              required: true
+              schema: { type: string }
         "404": { $ref: "#/components/responses/Problem" }
     patch:
       operationId: updateTicket
@@ -82,6 +87,7 @@ paths:
         JSON Merge Patch (RFC 7396). Se aplica entero o no se aplica.
         - `null` borra `contactPhone` o `assignee`; en los demás campos no es válido (422).
         - `id` y `createdAt` no se pueden cambiar (422).
+        - Un campo que no existe tampoco es válido (422): un nombre mal escrito no debe parecer un cambio guardado.
       parameters:
         - name: If-Match
           in: header
@@ -170,7 +176,10 @@ components:
           description: Un aviso nuevo empieza en OPEN
           $ref: "#/components/schemas/Status"
         assignee: { type: [string, "null"] }
-        createdAt: { type: string, format: date-time }
+        createdAt:
+          description: Momento del registro, con precisión de milisegundos
+          type: string
+          format: date-time
     Problem:
       type: object
       required: [title, status]

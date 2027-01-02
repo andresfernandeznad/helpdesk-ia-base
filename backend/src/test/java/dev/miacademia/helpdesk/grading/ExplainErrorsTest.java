@@ -33,6 +33,16 @@ class ExplainErrorsTest extends ApiTest {
     }
 
     @Test
+    void namesEveryWrongFieldAtOnce() {
+        var response = post(newKey(), """
+                {"category": "FIRE", "town": " ", "description": ""}
+                """);
+
+        assertThat(response.statusCode()).isEqualTo(422);
+        assertThat(invalidFields(response)).containsExactlyInAnyOrder("category", "town", "description");
+    }
+
+    @Test
     void theDescriptionHasALimit() {
         var response = post(newKey(), """
                 {"category": "OUTAGE", "town": "Villanueva", "description": "%s"}

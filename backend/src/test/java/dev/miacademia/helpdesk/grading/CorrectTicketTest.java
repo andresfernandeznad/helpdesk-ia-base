@@ -44,6 +44,7 @@ class CorrectTicketTest extends ApiTest {
             status      | {"status": null}
             id          | {"id": "otra"}
             createdAt   | {"createdAt": "2020-01-01T00:00:00Z"}
+            asignee     | {"asignee": "Marta"}
             """)
     void rejectsWhatCannotBeChanged(String field, String body) {
         var ticket = created();
