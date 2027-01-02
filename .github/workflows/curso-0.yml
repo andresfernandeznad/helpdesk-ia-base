@@ -1,0 +1,16 @@
+name: 'Curso 0: tickets CLI'
+
+# Asks the official grader to check this repository. The tests it runs are the originals, so
+# changing the copies in tickets-cli/src/test does not change the result.
+# Mi Academia finds this workflow by its file name: do not rename it.
+on:
+  push:
+    branches: [curso-0]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  grade:
+    uses: andresfernandeznad/helpdesk-ia-base/.github/workflows/grade-curso-0.yml@grader
