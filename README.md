@@ -7,16 +7,28 @@ Este repositorio es el **punto de partida**, no una solución. El operador es un
 ## Empezar
 
 1. Pulsa **Use this template** → **Create a new repository**. Llámalo `helpdesk-ia` y déjalo público.
-2. Sigue la [guía del módulo 1.1](https://andresfernandeznad.github.io/mi-academia/m/http-apis/proyecto).
+2. Abre la guía del ejercicio que te toque y trabaja en su rama:
 
-Cuando termines el módulo, sustituye este README por el tuyo. La guía explica qué contar.
+| Ejercicio | Rama |
+| --- | --- |
+| [Curso 0: importador de tickets](https://andresfernandeznad.github.io/mi-academia/m/curso-0-java/proyecto) | `curso-0` |
+| [Desarrollar con agentes: tickets estancados](https://andresfernandeznad.github.io/mi-academia/m/desarrollar-con-agentes/proyecto) | `tickets-estancados` |
+| [Módulo 1.1: API de avisos](https://andresfernandeznad.github.io/mi-academia/m/http-apis/proyecto) | `modulo-1-1` |
+
+Cuando termines un ejercicio, sustituye este README por el tuyo. La guía explica qué contar.
+
+## Tu tutor
+
+`AGENTS.md` convierte a tu agente de código en un tutor: en las partes a mano pregunta y da pistas, sin escribir la solución; en las partes con agente, trabaja para ti. Ábrelo en la raíz de este repositorio. Son instrucciones, no un candado: un agente puede saltárselas, y entonces te toca a ti pararlo.
 
 ## Qué hay aquí
 
 | Carpeta | Contenido |
 | --- | --- |
-| `contract/` | El contrato OpenAPI. Lo amplías en la parte 2 |
-| `backend/` | Aplicación Spring Boot vacía y los tests de la parte 1 |
+| `tickets-cli/` | CLI del Curso 0, empezada, y sus tests |
+| `contract/` | El contrato OpenAPI del módulo 1.1. Lo amplías en la parte 2 |
+| `backend/` | Aplicación Spring Boot vacía y los tests de la parte 1 del módulo 1.1 |
+| `AGENTS.md` | Instrucciones para tu agente de código |
 | `.github/workflows/` | Pide la corrección en cada push a la rama del módulo |
 
 La corrección usa los tests de la rama [`grader`](https://github.com/andresfernandeznad/helpdesk-ia-base/tree/grader) de este repositorio, no los de tu copia.
