@@ -1,0 +1,16 @@
+name: 'Taller de agentes'
+
+# Asks the official grader to check this repository. The tests it runs are only there:
+# in this workshop you write your own.
+# Mi Academia finds this workflow by its file name: do not rename it.
+on:
+  push:
+    branches: [taller-agentes]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  grade:
+    uses: andresfernandeznad/helpdesk-ia-base/.github/workflows/grade-taller-agentes.yml@grader

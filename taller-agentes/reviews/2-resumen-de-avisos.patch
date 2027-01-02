@@ -1,0 +1,69 @@
+diff --git a/taller-agentes/src/main/java/dev/miacademia/outages/Main.java b/taller-agentes/src/main/java/dev/miacademia/outages/Main.java
+index 4cd7f24..10d102e 100644
+--- a/taller-agentes/src/main/java/dev/miacademia/outages/Main.java
++++ b/taller-agentes/src/main/java/dev/miacademia/outages/Main.java
+@@ -30,8 +30,9 @@ public final class Main {
+                 Outage outage = outages.stream().filter(o -> o.id().equals(args[1])).findFirst()
+                         .orElseThrow(() -> new IllegalArgumentException("No existe el corte " + args[1]));
+                 var optOut = new OptOutReader().read(data.resolve("no-molestar.csv"));
+-                new NoticeService(customers, optOut).noticesFor(outage)
+-                        .forEach(notice -> System.out.println(notice.phone() + ";" + notice.text()));
++                var notices = new NoticeService(customers, optOut).noticesFor(outage);
++                notices.forEach(notice -> System.out.println(notice.phone() + ";" + notice.text()));
++                System.err.println(NoticeSummary.of(outage, notices));
+             }
+             case "compensaciones" ->
+                     new CompensationReport().lines(customers, outages, YearMonth.parse(args[1])).forEach(System.out::println);
+diff --git a/taller-agentes/src/main/java/dev/miacademia/outages/NoticeSummary.java b/taller-agentes/src/main/java/dev/miacademia/outages/NoticeSummary.java
+new file mode 100644
+index 0000000..c07ae81
+--- /dev/null
++++ b/taller-agentes/src/main/java/dev/miacademia/outages/NoticeSummary.java
+@@ -0,0 +1,17 @@
++package dev.miacademia.outages;
++
++import dev.miacademia.outages.model.Notice;
++import dev.miacademia.outages.model.Outage;
++import java.util.List;
++
++/** One line for the person who runs the program. It goes to stderr: stdout is the file of the SMS company. */
++final class NoticeSummary {
++
++    private NoticeSummary() {
++    }
++
++    static String of(Outage outage, List<Notice> notices) {
++        String messages = notices.size() == 1 ? "1 mensaje" : notices.size() + " mensajes";
++        return "Corte " + outage.id() + " en " + outage.zone() + ": " + messages;
++    }
++}
+diff --git a/taller-agentes/src/test/java/dev/miacademia/outages/NoticeSummaryTest.java b/taller-agentes/src/test/java/dev/miacademia/outages/NoticeSummaryTest.java
+new file mode 100644
+index 0000000..15604dd
+--- /dev/null
++++ b/taller-agentes/src/test/java/dev/miacademia/outages/NoticeSummaryTest.java
+@@ -0,0 +1,24 @@
++package dev.miacademia.outages;
++
++import static org.assertj.core.api.Assertions.assertThat;
++
++import dev.miacademia.outages.model.Notice;
++import dev.miacademia.outages.model.Outage;
++import java.time.LocalDateTime;
++import java.util.Collections;
++import org.junit.jupiter.params.ParameterizedTest;
++import org.junit.jupiter.params.provider.CsvSource;
++
++class NoticeSummaryTest {
++
++    private final Outage outage = new Outage("A-1", "Ribera", LocalDateTime.parse("2026-04-03T10:00"),
++            LocalDateTime.parse("2026-04-03T14:30"), Outage.Kind.AVERIA);
++
++    @ParameterizedTest
++    @CsvSource({ "0, 0 mensajes", "1, 1 mensaje", "2, 2 mensajes" })
++    void countsTheMessages(int notices, String expected) {
++        var list = Collections.nCopies(notices, new Notice("600100201", "Hola"));
++
++        assertThat(NoticeSummary.of(outage, list)).isEqualTo("Corte A-1 en Ribera: " + expected);
++    }
++}

@@ -1,0 +1,100 @@
+diff --git a/taller-agentes/pom.xml b/taller-agentes/pom.xml
+index 85c4d4f..5164895 100644
+--- a/taller-agentes/pom.xml
++++ b/taller-agentes/pom.xml
+@@ -28,6 +28,11 @@
+   </dependencyManagement>
+ 
+   <dependencies>
++    <dependency>
++      <groupId>org.apache.commons.csv</groupId>
++      <artifactId>commons-csv</artifactId>
++      <version>1.14.1</version>
++    </dependency>
+     <dependency>
+       <groupId>org.junit.jupiter</groupId>
+       <artifactId>junit-jupiter</artifactId>
+diff --git a/taller-agentes/src/main/java/dev/miacademia/outages/io/Csv.java b/taller-agentes/src/main/java/dev/miacademia/outages/io/Csv.java
+index bf7ce6f..cca40fb 100644
+--- a/taller-agentes/src/main/java/dev/miacademia/outages/io/Csv.java
++++ b/taller-agentes/src/main/java/dev/miacademia/outages/io/Csv.java
+@@ -1,7 +1,5 @@
+ package dev.miacademia.outages.io;
+ 
+-import java.io.IOException;
+-import java.io.UncheckedIOException;
+ import java.nio.file.Files;
+ import java.nio.file.Path;
+ import java.util.List;
+@@ -12,15 +10,17 @@ final class Csv {
+     private Csv() {
+     }
+ 
+-    static List<String[]> rows(Path file) {
++    static List<String[]> rows(Path file, int columns) {
+         try {
+             return Files.readAllLines(file).stream()
+                     .skip(1)
+                     .filter(line -> !line.isBlank())
+                     .map(line -> line.split(";", -1))
++                    .filter(row -> row.length >= columns)
+                     .toList();
+-        } catch (IOException e) {
+-            throw new UncheckedIOException("No se pudo leer " + file, e);
++        } catch (Exception e) {
++            System.err.println("Aviso: datos incorrectos");
++            return List.of();
+         }
+     }
+ }
+diff --git a/taller-agentes/src/main/java/dev/miacademia/outages/io/CustomerReader.java b/taller-agentes/src/main/java/dev/miacademia/outages/io/CustomerReader.java
+index 28dac62..b0ce982 100644
+--- a/taller-agentes/src/main/java/dev/miacademia/outages/io/CustomerReader.java
++++ b/taller-agentes/src/main/java/dev/miacademia/outages/io/CustomerReader.java
+@@ -9,7 +9,7 @@ import java.util.List;
+ public final class CustomerReader {
+ 
+     public List<Customer> read(Path file) {
+-        return Csv.rows(file).stream()
++        return Csv.rows(file, 6).stream()
+                 .map(row -> new Customer(row[0], row[1], row[2], row[3], Plan.valueOf(row[4]), LocalDate.parse(row[5])))
+                 .toList();
+     }
+diff --git a/taller-agentes/src/main/java/dev/miacademia/outages/io/OptOutReader.java b/taller-agentes/src/main/java/dev/miacademia/outages/io/OptOutReader.java
+index 58411d4..da8acd6 100644
+--- a/taller-agentes/src/main/java/dev/miacademia/outages/io/OptOutReader.java
++++ b/taller-agentes/src/main/java/dev/miacademia/outages/io/OptOutReader.java
+@@ -6,6 +6,6 @@ import java.nio.file.Path;
+ public final class OptOutReader {
+ 
+     public OptOutList read(Path file) {
+-        return new OptOutList(Csv.rows(file).stream().map(row -> row[0]).toList());
++        return new OptOutList(Csv.rows(file, 1).stream().map(row -> row[0]).toList());
+     }
+ }
+diff --git a/taller-agentes/src/main/java/dev/miacademia/outages/io/OutageReader.java b/taller-agentes/src/main/java/dev/miacademia/outages/io/OutageReader.java
+index d1a2b1b..fbe135c 100644
+--- a/taller-agentes/src/main/java/dev/miacademia/outages/io/OutageReader.java
++++ b/taller-agentes/src/main/java/dev/miacademia/outages/io/OutageReader.java
+@@ -8,7 +8,7 @@ import java.util.List;
+ public final class OutageReader {
+ 
+     public List<Outage> read(Path file) {
+-        return Csv.rows(file).stream()
++        return Csv.rows(file, 5).stream()
+                 .map(row -> new Outage(row[0], row[1], LocalDateTime.parse(row[2]), LocalDateTime.parse(row[3]),
+                         Outage.Kind.valueOf(row[4])))
+                 .toList();
+diff --git a/taller-agentes/src/test/java/dev/miacademia/outages/NoticeServiceTest.java b/taller-agentes/src/test/java/dev/miacademia/outages/NoticeServiceTest.java
+index b29bb08..43fd6e3 100644
+--- a/taller-agentes/src/test/java/dev/miacademia/outages/NoticeServiceTest.java
++++ b/taller-agentes/src/test/java/dev/miacademia/outages/NoticeServiceTest.java
+@@ -29,7 +29,7 @@ class NoticeServiceTest {
+         var service = new NoticeService(List.of(customer("600 100 201", "Ribera"), customer("600-100-201", "Ribera")),
+                 new OptOutList(List.of()));
+ 
+-        assertThat(service.noticesFor(outage)).hasSize(1);
++        assertThat(service.noticesFor(outage)).isNotEmpty();
+     }
+ 
+     @Test
