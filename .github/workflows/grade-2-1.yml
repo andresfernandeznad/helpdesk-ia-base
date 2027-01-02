@@ -1,0 +1,92 @@
+name: 'Corrección 2.1'
+
+# Called from the repository of each learner. "github" is the caller here, so the first checkout
+# brings their code and the second one, the original tests.
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Corrección
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/checkout@v7
+        with:
+          repository: andresfernandeznad/helpdesk-ia-base
+          ref: grader
+          path: .grader
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      # The learner's own tests, in e2e/propios, stay.
+      - name: Use the original tests
+        run: |
+          rm -rf api playwright.config.ts
+          find e2e -maxdepth 1 -type f -delete 2>/dev/null || mkdir -p e2e
+          cp -r ../.grader/2-1/. .
+          npm ci
+          npm install --no-save --no-audit --no-fund @playwright/test@1.63.0 @axe-core/playwright@4.14.1
+          npx playwright install --with-deps --only-shell chromium
+
+      # The app reads these steps by name: "Compile", and "Objetivo: <title>" for each tested objective
+      # of the guide (proyectos/angular-avisos/README.md in mi-academia). Every objective runs even if an
+      # earlier one fails, so one push says everything that is left.
+      - name: Compile
+        id: compile
+        run: npx ng build
+
+      - name: 'Objetivo: Entrar y volver a donde ibas'
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        run: npx playwright test e2e/entrar.spec.ts || { python3 ../.grader/.github/scripts/report-browser-failures.py 'Entrar y volver a donde ibas'; exit 1; }
+
+      - name: 'Objetivo: La lista dice la verdad'
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        run: npx playwright test e2e/listado.spec.ts || { python3 ../.grader/.github/scripts/report-browser-failures.py 'La lista dice la verdad'; exit 1; }
+
+      - name: 'Objetivo: Filtros que se pueden compartir'
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        run: npx playwright test e2e/filtros.spec.ts || { python3 ../.grader/.github/scripts/report-browser-failures.py 'Filtros que se pueden compartir'; exit 1; }
+
+      - name: 'Objetivo: La sesión se acaba'
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        run: npx playwright test e2e/sesion.spec.ts || { python3 ../.grader/.github/scripts/report-browser-failures.py 'La sesión se acaba'; exit 1; }
+
+      - name: 'Objetivo: Cada uno, sus pantallas'
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        run: npx playwright test e2e/roles.spec.ts || { python3 ../.grader/.github/scripts/report-browser-failures.py 'Cada uno, sus pantallas'; exit 1; }
+
+      - name: 'Objetivo: Cambiar sin pisar a nadie'
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        run: npx playwright test e2e/detalle.spec.ts || { python3 ../.grader/.github/scripts/report-browser-failures.py 'Cambiar sin pisar a nadie'; exit 1; }
+
+      - name: 'Objetivo: Un alta que ayuda'
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        run: npx playwright test e2e/equipo.spec.ts || { python3 ../.grader/.github/scripts/report-browser-failures.py 'Un alta que ayuda'; exit 1; }
+
+      - name: 'Objetivo: La puede usar cualquiera'
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        run: npx playwright test e2e/accesible.spec.ts || { python3 ../.grader/.github/scripts/report-browser-failures.py 'La puede usar cualquiera'; exit 1; }
+
+      # Written by the learner. Fails if there are none.
+      - name: 'Objetivo: Tests propios del formulario'
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        run: >-
+          npx playwright test e2e/propios
+          || { echo "::error title=Tests propios del formulario | Tus tests::Falla alguno de tus tests de e2e/propios, o todavía no has escrito ninguno."; exit 1; }
+
+      - name: 'Objetivo: Un aviso sin cobertura'
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        run: npx playwright test e2e/registrar.spec.ts || { python3 ../.grader/.github/scripts/report-browser-failures.py 'Un aviso sin cobertura'; exit 1; }
