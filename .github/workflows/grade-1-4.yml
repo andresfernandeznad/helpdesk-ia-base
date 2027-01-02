@@ -1,0 +1,73 @@
+name: 'Corrección 1.4'
+
+# Called from the repository of each learner. "github" is the caller here, so the first checkout
+# brings their code and the second one, the original tests.
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Corrección
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: assignment
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/checkout@v7
+        with:
+          repository: andresfernandeznad/helpdesk-ia-base
+          ref: grader
+          path: .grader
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+          cache-dependency-path: assignment/pom.xml
+
+      - name: Use the original tests
+        run: |
+          rm -rf src/test/java/dev/miacademia/helpdesk/assignment/grading
+          mkdir -p src/test
+          cp -r ../.grader/1-4/test/. src/test/
+
+      # The app reads these steps by name: "Compile", and "Objetivo: <title>" for each tested objective
+      # of the guide (proyectos/concurrencia-asignacion/README.md in mi-academia). Every objective
+      # runs even if an earlier one fails, so one push says everything that is left.
+      - name: Compile
+        id: compile
+        run: mvn --batch-mode --no-transfer-progress test-compile
+
+      - name: 'Objetivo: Nadie por encima de su capacidad'
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        timeout-minutes: 8
+        run: mvn --batch-mode --no-transfer-progress test '-Dtest=CapacityTest' || { python3 ../.grader/.github/scripts/report-test-failures.py 'Nadie por encima de su capacidad' CapacityTest; exit 1; }
+
+      - name: 'Objetivo: Muchas llamadas lentas a la vez'
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        timeout-minutes: 8
+        run: mvn --batch-mode --no-transfer-progress test '-Dtest=SlowRoutesTest' || { python3 ../.grader/.github/scripts/report-test-failures.py 'Muchas llamadas lentas a la vez' SlowRoutesTest; exit 1; }
+
+      - name: 'Objetivo: Cuando la ruta no llega'
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        timeout-minutes: 8
+        run: mvn --batch-mode --no-transfer-progress test '-Dtest=BrokenRoutesTest' || { python3 ../.grader/.github/scripts/report-test-failures.py 'Cuando la ruta no llega' BrokenRoutesTest; exit 1; }
+
+      # Tests outside the "grading" package, written by the learner. Fails if there are none.
+      - name: 'Objetivo: Tests propios del panel'
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        timeout-minutes: 8
+        run: >-
+          mvn --batch-mode --no-transfer-progress test '-Dtest=!dev.miacademia.helpdesk.assignment.grading.**'
+          || { echo "::error title=Tests propios del panel | Tus tests::Falla alguno de tus tests, o todavía no has escrito ninguno."; exit 1; }
+
+      - name: 'Objetivo: Panel del turno'
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        timeout-minutes: 8
+        run: mvn --batch-mode --no-transfer-progress test '-Dtest=ShiftPanelTest' || { python3 ../.grader/.github/scripts/report-test-failures.py 'Panel del turno' ShiftPanelTest; exit 1; }
