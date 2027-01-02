@@ -1,0 +1,16 @@
+name: 'Módulo 1.3: Spring Boot y persistencia'
+
+# Asks the official grader to check this repository. The tests it runs are the originals, so
+# changing the copies in backend/src/test/.../persistence does not change the result.
+# Mi Academia finds this workflow by its file name: do not rename it.
+on:
+  push:
+    branches: [modulo-1-3]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  grade:
+    uses: andresfernandeznad/helpdesk-ia-base/.github/workflows/grade-1-3.yml@grader
