@@ -1,0 +1,108 @@
+name: 'Corrección del taller de Spring'
+
+# Called from the repository of each learner. "github" is the caller here, so the first checkout
+# brings their code and the second one, the original tests and migrations.
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Corrección
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: spares
+          POSTGRES_PASSWORD: spares
+          POSTGRES_DB: spares
+        ports:
+          - 5434:5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U spares"
+          --health-interval 2s
+          --health-retries 30
+    defaults:
+      run:
+        working-directory: taller-spring
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/checkout@v7
+        with:
+          repository: andresfernandeznad/helpdesk-ia-base
+          ref: grader
+          path: .grader
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+          cache-dependency-path: taller-spring/pom.xml
+
+      # Overwrites the originals and keeps the tests that the learner has added.
+      # target/original has the first six migrations as they were given.
+      - name: Use the original tests
+        run: |
+          mkdir -p src/test target
+          cp -r ../.grader/taller-spring/test/. src/test/
+          cp -r ../.grader/taller-spring/original target/original
+          mkdir -p reparto/src/test
+          cp -r ../.grader/taller-spring/reparto/test/. reparto/src/test/
+
+      # The app reads these steps by name: "Compile", and "Objetivo: <title>" for each tested objective
+      # of the guide (proyectos/spring-boot-persistencia-avisos/TALLER.md in mi-academia). Every objective runs even
+      # if an earlier one fails, so one push says everything that is left.
+      - name: Compile
+        id: compile
+        run: mvn --batch-mode --no-transfer-progress test-compile
+
+      - name: 'Objetivo: Que arranque'
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        run: mvn --batch-mode --no-transfer-progress test -Dtest=StartsTest || { python3 ../.grader/.github/scripts/report-test-failures.py 'Que arranque' StartsTest; exit 1; }
+
+      - name: 'Objetivo: El listado que tarda'
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        run: mvn --batch-mode --no-transfer-progress test -Dtest=OrderListTest || { python3 ../.grader/.github/scripts/report-test-failures.py 'El listado que tarda' OrderListTest; exit 1; }
+
+      - name: 'Objetivo: El fichero del camión'
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        run: mvn --batch-mode --no-transfer-progress test -Dtest=StockImportTest || { python3 ../.grader/.github/scripts/report-test-failures.py 'El fichero del camión' StockImportTest; exit 1; }
+
+      - name: 'Objetivo: El presupuesto que baja solo'
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        run: mvn --batch-mode --no-transfer-progress test -Dtest=QuoteTest || { python3 ../.grader/.github/scripts/report-test-failures.py 'El presupuesto que baja solo' QuoteTest; exit 1; }
+
+      - name: 'Objetivo: La línea que vuelve'
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        run: mvn --batch-mode --no-transfer-progress test -Dtest=RemoveLineTest || { python3 ../.grader/.github/scripts/report-test-failures.py 'La línea que vuelve' RemoveLineTest; exit 1; }
+
+      - name: 'Objetivo: A las nueve se cuelga'
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        run: mvn --batch-mode --no-transfer-progress test -Dtest=BusyMorningTest || { python3 ../.grader/.github/scripts/report-test-failures.py 'A las nueve se cuelga' BusyMorningTest; exit 1; }
+
+      - name: 'Objetivo: La nave solo prepara lo confirmado'
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        run: mvn --batch-mode --no-transfer-progress test -Dtest=WarehouseNoticeTest || { python3 ../.grader/.github/scripts/report-test-failures.py 'La nave solo prepara lo confirmado' WarehouseNoticeTest; exit 1; }
+
+      - name: 'Objetivo: Buscar por lo que haga falta'
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        run: mvn --batch-mode --no-transfer-progress test -Dtest=SearchTest || { python3 ../.grader/.github/scripts/report-test-failures.py 'Buscar por lo que haga falta' SearchTest; exit 1; }
+
+      - name: 'Objetivo: El proveedor deja de ser un texto'
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        run: mvn --batch-mode --no-transfer-progress test -Dtest=SupplierTableTest || { python3 ../.grader/.github/scripts/report-test-failures.py 'El proveedor deja de ser un texto' SupplierTableTest; exit 1; }
+
+      - name: 'Objetivo: Los pedidos que nadie confirma'
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        run: mvn --batch-mode --no-transfer-progress test -Dtest=ExpiryTest || { python3 ../.grader/.github/scripts/report-test-failures.py 'Los pedidos que nadie confirma' ExpiryTest; exit 1; }
+
+      # Another small program, with its own pom. It does not need the one above to compile.
+      - name: 'Objetivo: Sube de versión sin que nadie lo note'
+        if: ${{ !cancelled() }}
+        working-directory: taller-spring/reparto
+        run: mvn --batch-mode --no-transfer-progress test -Dtest=UpgradeTest || { python3 ../../.grader/.github/scripts/report-test-failures.py 'Sube de versión sin que nadie lo note' UpgradeTest; exit 1; }
