@@ -1,0 +1,16 @@
+{
+  "name": "shop",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "test": "node --test",
+    "check": "tsc --noEmit",
+    "generate": "openapi-typescript ../contract/pickups.yaml --output src/api.ts"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "openapi-typescript": "7.13.0",
+    "typescript": "5.9.3"
+  }
+}
