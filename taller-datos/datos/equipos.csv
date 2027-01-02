@@ -1,0 +1,17 @@
+codigo,descripcion,familia,precio_dia,unidades
+M010,Taladro 10 con maletín,Perforación,19.50,4
+P001,Compresor 50 L,Energía,22,3
+P002,Martillo demoledor,Obra,35.50,2
+,Sierra sin etiqueta,Acabado,12,1
+P003,Soplador,Acabado,"12,50",5
+P004,Plataforma de tijera,Altura,120,1
+P005,Bomba de agua,Obra,-8,2
+P002,Martillo demoledor 15 kg,Obra,39.00,2
+P006,,Obra,14,2
+P007,Cortadora de césped,Jardín,18,0
+P008,Desbrozadora,Jardín,16.00,dos
+P004,Plataforma de tijera eléctrica,Altura,gratis,1
+P009,Vibrador de hormigón,,21,2
+P010,Fregadora industrial,Limpieza,NaN,1
+P011,Motosierra,Jardín,24.25,
+P012,Carretilla elevadora,Obra,85,1
