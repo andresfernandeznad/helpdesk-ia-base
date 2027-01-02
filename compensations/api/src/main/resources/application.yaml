@@ -2,10 +2,13 @@ spring:
   application:
     name: compensations
   datasource:
-    # The PostgreSQL of compose.yaml, in its own schema
-    url: jdbc:postgresql://${HELPDESK_DB_SERVER:localhost:5432}/${HELPDESK_DB_NAME:helpdesk}?currentSchema=compensations
+    # The PostgreSQL of compose.yaml
+    url: jdbc:postgresql://${HELPDESK_DB_SERVER:localhost:5432}/${HELPDESK_DB_NAME:helpdesk}
     username: ${HELPDESK_DB_USER:helpdesk}
     password: ${HELPDESK_DB_PASSWORD:helpdesk}
+    hikari:
+      # Its own schema, whatever the database: also the one a test starts
+      schema: compensations
   flyway:
     default-schema: compensations
   web:
