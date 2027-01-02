@@ -12,6 +12,7 @@ Este repositorio es el **punto de partida**, no una solución. El operador es un
 | Ejercicio | Rama |
 | --- | --- |
 | [Curso 0: importador de tickets](https://andresfernandeznad.github.io/mi-academia/m/curso-0-java/proyecto) | `curso-0` |
+| [Taller de Java: la factura que no cuadra](https://andresfernandeznad.github.io/mi-academia/m/curso-0-java/taller) | `taller-java` |
 | [Desarrollar con agentes: tickets estancados](https://andresfernandeznad.github.io/mi-academia/m/desarrollar-con-agentes/proyecto) | `tickets-estancados` |
 | [Módulo 1.1: API de avisos](https://andresfernandeznad.github.io/mi-academia/m/http-apis/proyecto) | `modulo-1-1` |
 | [Módulo 1.2: la base de datos](https://andresfernandeznad.github.io/mi-academia/m/bases-de-datos/proyecto) | `modulo-1-2` |
