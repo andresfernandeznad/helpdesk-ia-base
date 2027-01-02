@@ -1,0 +1,1009 @@
+{
+  "rules": {
+    "command": {
+      "cwd": "api",
+      "run": "mvn -q test -Dtest=*RulesTest -Dsurefire.skipAfterFailureCount=1",
+      "env": {
+        "DOCKER_HOST": "tcp://127.0.0.1:1",
+        "HELPDESK_DB_SERVER": "127.0.0.1:1"
+      }
+    },
+    "faults": [
+      {
+        "name": "four-hours",
+        "says": "un corte de cuatro horas justas se queda sin abono",
+        "edits": [
+          [
+            "api/src/main/java/dev/miacademia/compensations/CompensationRules.java",
+            "compareTo(SHORTEST) < 0",
+            "compareTo(SHORTEST) <= 0"
+          ]
+        ]
+      },
+      {
+        "name": "short-too",
+        "says": "se abonan también los cortes de menos de cuatro horas",
+        "edits": [
+          [
+            "api/src/main/java/dev/miacademia/compensations/CompensationRules.java",
+            "compareTo(SHORTEST) < 0",
+            "compareTo(SHORTEST) < -9"
+          ]
+        ]
+      },
+      {
+        "name": "minimum-in-month",
+        "says": "las cuatro horas se cuentan dentro del mes, y no en el corte entero",
+        "edits": [
+          [
+            "api/src/main/java/dev/miacademia/compensations/CompensationRules.java",
+            "      if (Duration.between(outage.start(), outage.end()).compareTo(SHORTEST) < 0) continue;\n",
+            ""
+          ],
+          [
+            "api/src/main/java/dev/miacademia/compensations/CompensationRules.java",
+            "if (end.isAfter(start)) without",
+            "if (Duration.between(start, end).compareTo(SHORTEST) >= 0) without"
+          ]
+        ]
+      },
+      {
+        "name": "overlap-twice",
+        "says": "dos cortes que se solapan se cobran dos veces",
+        "edits": [
+          [
+            "api/src/main/java/dev/miacademia/compensations/CompensationRules.java",
+            "last == null || next.start().isAfter(last.end())",
+            "last == null || next != null"
+          ]
+        ]
+      },
+      {
+        "name": "touching-apart",
+        "says": "dos cortes seguidos, sin un minuto entre medias, no se tratan como uno",
+        "edits": [
+          [
+            "api/src/main/java/dev/miacademia/compensations/CompensationRules.java",
+            "next.start().isAfter(last.end())",
+            "!next.start().isBefore(last.end())"
+          ]
+        ]
+      },
+      {
+        "name": "nested-shortens",
+        "says": "un corte dentro de otro acorta al grande",
+        "edits": [
+          [
+            "api/src/main/java/dev/miacademia/compensations/CompensationRules.java",
+            "next.end().isAfter(last.end()) ? next.end() : last.end()",
+            "next.end()"
+          ]
+        ]
+      },
+      {
+        "name": "needs-order",
+        "says": "el resultado cambia si los cortes llegan desordenados",
+        "edits": [
+          [
+            "api/src/main/java/dev/miacademia/compensations/CompensationRules.java",
+            "        .sorted(Comparator.comparing(Outage::start))\n",
+            ""
+          ]
+        ]
+      },
+      {
+        "name": "rounds-down",
+        "says": "los céntimos se redondean siempre hacia abajo",
+        "edits": [
+          [
+            "api/src/main/java/dev/miacademia/compensations/CompensationRules.java",
+            "RoundingMode.HALF_UP",
+            "RoundingMode.DOWN"
+          ]
+        ]
+      },
+      {
+        "name": "thirty-days",
+        "says": "todos los meses tienen 30 días",
+        "edits": [
+          [
+            "api/src/main/java/dev/miacademia/compensations/CompensationRules.java",
+            "Duration.between(from, to).toMinutes()",
+            "Duration.ofDays(30).toMinutes()"
+          ]
+        ]
+      },
+      {
+        "name": "no-clock-change",
+        "says": "se ignora el cambio de hora de marzo y de octubre",
+        "edits": [
+          [
+            "api/src/main/java/dev/miacademia/compensations/CompensationRules.java",
+            "Duration.between(from, to).toMinutes()",
+            "Duration.ofDays(month.lengthOfMonth()).toMinutes()"
+          ]
+        ]
+      },
+      {
+        "name": "utc-months",
+        "says": "los meses empiezan a medianoche de Londres, y no de Madrid",
+        "edits": [
+          [
+            "api/src/main/java/dev/miacademia/compensations/CompensationRules.java",
+            "ZoneId.of(\"Europe/Madrid\")",
+            "ZoneId.of(\"UTC\")"
+          ]
+        ]
+      },
+      {
+        "name": "one-euro",
+        "says": "un abono de un euro justo no se paga",
+        "edits": [
+          [
+            "api/src/main/java/dev/miacademia/compensations/CompensationRules.java",
+            "cents < SMALLEST_CENTS",
+            "cents <= SMALLEST_CENTS"
+          ]
+        ]
+      },
+      {
+        "name": "small-too",
+        "says": "se pagan abonos de menos de un euro",
+        "edits": [
+          [
+            "api/src/main/java/dev/miacademia/compensations/CompensationRules.java",
+            "cents < SMALLEST_CENTS",
+            "cents < 0"
+          ]
+        ]
+      },
+      {
+        "name": "open-ignored",
+        "says": "un corte sin arreglar no cuenta",
+        "edits": [
+          [
+            "api/src/main/java/dev/miacademia/compensations/CompensationRules.java",
+            "        .map(outage -> outage.end() == null ? new Outage(outage.start(), now) : outage)\n",
+            "        .filter(outage -> outage.end() != null)\n"
+          ]
+        ]
+      },
+      {
+        "name": "before-month",
+        "says": "se abona también el tiempo de antes del mes",
+        "edits": [
+          [
+            "api/src/main/java/dev/miacademia/compensations/CompensationRules.java",
+            "outage.start().isAfter(from) ? outage.start() : from",
+            "outage.start()"
+          ]
+        ]
+      },
+      {
+        "name": "after-month",
+        "says": "se abona también el tiempo de después del mes",
+        "edits": [
+          [
+            "api/src/main/java/dev/miacademia/compensations/CompensationRules.java",
+            "outage.end().isBefore(to) ? outage.end() : to",
+            "outage.end()"
+          ]
+        ]
+      },
+      {
+        "name": "settles-early",
+        "says": "se puede liquidar un mes que no ha terminado",
+        "edits": [
+          [
+            "api/src/main/java/dev/miacademia/compensations/Settlements.java",
+            "clock.instant().isBefore(to)",
+            "clock.instant().isBefore(from)"
+          ]
+        ]
+      },
+      {
+        "name": "real-clock",
+        "says": "se mira el reloj del ordenador, y no el que recibe la clase",
+        "edits": [
+          [
+            "api/src/main/java/dev/miacademia/compensations/Settlements.java",
+            "clock.instant().isBefore(to)",
+            "Instant.now().isBefore(to)"
+          ]
+        ]
+      }
+    ]
+  },
+  "database": {
+    "command": {
+      "cwd": "api",
+      "run": "mvn -q test -Dtest=*DatabaseTest -Dsurefire.skipAfterFailureCount=1"
+    },
+    "faults": [
+      {
+        "name": "started-before",
+        "says": "no aparecen los cortes que empezaron antes del mes",
+        "edits": [
+          [
+            "api/src/main/java/dev/miacademia/compensations/Credits.java",
+            "where customer_id = :customer and started_at < :to and (ended_at is null or ended_at > :from)",
+            "where customer_id = :customer and started_at >= :from and started_at < :to"
+          ]
+        ]
+      },
+      {
+        "name": "open-missing",
+        "says": "no aparecen los cortes sin arreglar de un cliente",
+        "edits": [
+          [
+            "api/src/main/java/dev/miacademia/compensations/Credits.java",
+            "and (ended_at is null or ended_at > :from)",
+            "and ended_at > :from"
+          ]
+        ]
+      },
+      {
+        "name": "affected-open-missing",
+        "says": "un cliente que solo tiene un corte sin arreglar no sale entre los afectados",
+        "edits": [
+          [
+            "api/src/main/java/dev/miacademia/compensations/Credits.java",
+            "and (o.ended_at is null or o.ended_at > :from)",
+            "and o.ended_at > :from"
+          ]
+        ]
+      },
+      {
+        "name": "affected-later",
+        "says": "sale entre los afectados quien solo tuvo cortes después del mes",
+        "edits": [
+          [
+            "api/src/main/java/dev/miacademia/compensations/Credits.java",
+            "and o.started_at < :to and",
+            "and cast(:to as timestamptz) is not null and"
+          ]
+        ]
+      },
+      {
+        "name": "others-outages",
+        "says": "a un cliente se le cuentan los cortes de otro",
+        "edits": [
+          [
+            "api/src/main/java/dev/miacademia/compensations/Credits.java",
+            "where customer_id = :customer and started_at",
+            "where :customer > 0 and started_at"
+          ]
+        ]
+      },
+      {
+        "name": "overwrites",
+        "says": "liquidar otra vez cambia el importe de un abono que ya existía",
+        "edits": [
+          [
+            "api/src/main/java/dev/miacademia/compensations/Credits.java",
+            "on conflict (customer_id, month) do nothing",
+            "on conflict (customer_id, month) do update set amount_cents = excluded.amount_cents"
+          ]
+        ]
+      },
+      {
+        "name": "approves-again",
+        "says": "aprobar dos veces cambia la fecha de aprobación",
+        "edits": [
+          [
+            "api/src/main/java/dev/miacademia/compensations/Credits.java",
+            "where id = :id and approved_at is null",
+            "where id = :id"
+          ]
+        ]
+      },
+      {
+        "name": "approves-all",
+        "says": "aprobar un abono aprueba también los demás",
+        "edits": [
+          [
+            "api/src/main/java/dev/miacademia/compensations/Credits.java",
+            "where id = :id and approved_at is null",
+            "where :id > 0 and approved_at is null"
+          ]
+        ]
+      },
+      {
+        "name": "other-months",
+        "says": "la lista de un mes trae abonos de otros meses",
+        "edits": [
+          [
+            "api/src/main/java/dev/miacademia/compensations/Credits.java",
+            "where c.month = :month order",
+            "where cast(:month as date) is not null order"
+          ]
+        ]
+      },
+      {
+        "name": "unordered",
+        "says": "la lista no sale por orden de nombre",
+        "edits": [
+          [
+            "api/src/main/java/dev/miacademia/compensations/Credits.java",
+            "order by cu.name, c.id",
+            "order by c.id"
+          ]
+        ]
+      }
+    ]
+  },
+  "contract": {
+    "command": {
+      "cwd": "api",
+      "run": "mvn -q test -Dtest=*ContractTest -Dsurefire.skipAfterFailureCount=1"
+    },
+    "faults": [
+      {
+        "name": "renamed",
+        "says": "la API llama «amount» a lo que se acordó llamar «amountCents»",
+        "edits": [
+          [
+            "api/src/main/java/dev/miacademia/compensations/CreditsController.java",
+            "int amountCents, String status",
+            "int amount, String status"
+          ]
+        ]
+      },
+      {
+        "name": "euros",
+        "says": "la API manda el importe en euros, y no en céntimos",
+        "edits": [
+          [
+            "api/src/main/java/dev/miacademia/compensations/CreditsController.java",
+            "int amountCents, String status",
+            "double amountCents, String status"
+          ],
+          [
+            "api/src/main/java/dev/miacademia/compensations/CreditsController.java",
+            "credit.amountCents(),",
+            "credit.amountCents() / 100.0,"
+          ]
+        ]
+      },
+      {
+        "name": "lower-case",
+        "says": "la API escribe los estados en minúsculas",
+        "edits": [
+          [
+            "api/src/main/java/dev/miacademia/compensations/CreditsController.java",
+            "\"APPROVED\" : \"PENDING\"",
+            "\"approved\" : \"pending\""
+          ]
+        ]
+      },
+      {
+        "name": "pending-changed",
+        "says": "la API llama de otra manera a los abonos pendientes",
+        "edits": [
+          [
+            "api/src/main/java/dev/miacademia/compensations/CreditsController.java",
+            ": \"PENDING\"",
+            ": \"OPEN\""
+          ]
+        ]
+      },
+      {
+        "name": "list-renamed",
+        "says": "la API cambia el nombre de la lista",
+        "edits": [
+          [
+            "api/src/main/java/dev/miacademia/compensations/CreditsController.java",
+            "List<CreditView> items",
+            "List<CreditView> credits"
+          ]
+        ]
+      },
+      {
+        "name": "approval-empty",
+        "says": "aprobar ya no devuelve el abono",
+        "edits": [
+          [
+            "api/src/main/java/dev/miacademia/compensations/CreditsController.java",
+            "    return CreditView.of(settlements.approve(id));",
+            "    settlements.approve(id);\n    return null;"
+          ]
+        ]
+      },
+      {
+        "name": "moved",
+        "says": "la API cambia la dirección para aprobar",
+        "edits": [
+          [
+            "api/src/main/java/dev/miacademia/compensations/CreditsController.java",
+            "/credits/{id}/approval",
+            "/credits/{id}/approve"
+          ]
+        ]
+      },
+      {
+        "name": "agreement-changed-api",
+        "says": "el acuerdo de contract/ llama de otra manera al importe, y la API no se entera",
+        "edits": [
+          [
+            "contract/*.json",
+            "\"amountCents\"",
+            "\"amount\""
+          ]
+        ]
+      },
+      {
+        "name": "not-found-500",
+        "says": "aprobar un abono que no existe ya no es un 404",
+        "edits": [
+          [
+            "api/src/main/java/dev/miacademia/compensations/CreditsController.java",
+            "  @ExceptionHandler\n  ProblemDetail notFound(",
+            "  ProblemDetail notFound("
+          ]
+        ]
+      },
+      {
+        "name": "conflict-400",
+        "says": "liquidar un mes que no ha terminado contesta un 400, y no un 409",
+        "edits": [
+          [
+            "api/src/main/java/dev/miacademia/compensations/CreditsController.java",
+            "HttpStatus.CONFLICT",
+            "HttpStatus.BAD_REQUEST"
+          ]
+        ]
+      },
+      {
+        "name": "bad-month-500",
+        "says": "un mes mal escrito es un fallo del servidor, y no un 400",
+        "edits": [
+          [
+            "api/src/main/java/dev/miacademia/compensations/CreditsController.java",
+            "  MonthView ofMonth(@RequestParam YearMonth month) {\n",
+            "  MonthView ofMonth(@RequestParam(name = \"month\") String text) {\n    YearMonth month = YearMonth.parse(text);\n"
+          ]
+        ]
+      }
+    ]
+  },
+  "contract-web": {
+    "command": {
+      "cwd": "web",
+      "run": "npx ng test --watch=false --include=**/*.contract.spec.ts"
+    },
+    "faults": [
+      {
+        "name": "web-renamed",
+        "says": "la pantalla espera «amount», y la API manda «amountCents»",
+        "edits": [
+          [
+            "web/src/app/credits-page.ts",
+            "euros(credit.amountCents)",
+            "euros($any(credit).amount)"
+          ]
+        ]
+      },
+      {
+        "name": "web-status",
+        "says": "la pantalla no reconoce un abono aprobado",
+        "edits": [
+          [
+            "web/src/app/credits-page.ts",
+            "credit.status === 'APPROVED'",
+            "$any(credit.status) === 'approved'"
+          ]
+        ]
+      },
+      {
+        "name": "web-list",
+        "says": "la pantalla busca la lista con otro nombre",
+        "edits": [
+          [
+            "web/src/app/credits-page.ts",
+            "this.credits.value().items : []",
+            "(((this.credits.value() as any).credits as Credit[] | undefined) ?? []) : []"
+          ]
+        ]
+      },
+      {
+        "name": "agreement-changed",
+        "says": "el acuerdo de contract/ llama de otra manera al importe, y la pantalla no se entera",
+        "edits": [
+          [
+            "contract/*.json",
+            "\"amountCents\"",
+            "\"amount\""
+          ]
+        ]
+      },
+      {
+        "name": "web-approval",
+        "says": "la pantalla espera la respuesta de aprobar con otra forma",
+        "edits": [
+          [
+            "web/src/app/credits-page.ts",
+            "const approved = await firstValueFrom(this.http.post<Credit>(",
+            "const { credit: approved } = await firstValueFrom(this.http.post<{ credit: Credit }>("
+          ]
+        ]
+      }
+    ]
+  },
+  "outside": {
+    "command": {
+      "cwd": "api",
+      "run": "mvn -q test -Dtest=*AccountingClientTest -Dsurefire.skipAfterFailureCount=1",
+      "env": {
+        "DOCKER_HOST": "tcp://127.0.0.1:1",
+        "HELPDESK_DB_SERVER": "127.0.0.1:1"
+      }
+    },
+    "faults": [
+      {
+        "name": "no-timeout",
+        "says": "si Contabilidad tarda en contestar, se espera lo que haga falta",
+        "edits": [
+          [
+            "api/src/main/java/dev/miacademia/compensations/AccountingClient.java",
+            "    requests.setReadTimeout(timeout);\n",
+            ""
+          ]
+        ]
+      },
+      {
+        "name": "no-key",
+        "says": "el envío no lleva la clave que evita apuntarlo dos veces",
+        "edits": [
+          [
+            "api/src/main/java/dev/miacademia/compensations/AccountingClient.java",
+            "          .header(\"Idempotency-Key\", \"\\\"credit-%d\\\"\".formatted(credit.id()))\n",
+            ""
+          ]
+        ]
+      },
+      {
+        "name": "same-key",
+        "says": "todos los abonos llevan la misma clave, así que solo se apunta el primero",
+        "edits": [
+          [
+            "api/src/main/java/dev/miacademia/compensations/AccountingClient.java",
+            ".formatted(credit.id()))\n          .body",
+            ".formatted(0))\n          .body"
+          ]
+        ]
+      },
+      {
+        "name": "conflict-fails",
+        "says": "si Contabilidad ya tenía el abono, se toma como un fallo",
+        "edits": [
+          [
+            "api/src/main/java/dev/miacademia/compensations/AccountingClient.java",
+            "      if (e.getStatusCode() == HttpStatus.CONFLICT) return; // It already had it\n",
+            ""
+          ]
+        ]
+      },
+      {
+        "name": "rejection-hidden",
+        "says": "si Contabilidad rechaza un abono, se da por enviado",
+        "edits": [
+          [
+            "api/src/main/java/dev/miacademia/compensations/AccountingClient.java",
+            "      throw new Rejected(credit.id(), e);",
+            "      return;"
+          ]
+        ]
+      },
+      {
+        "name": "rejection-retried",
+        "says": "un abono rechazado se trata como si Contabilidad no respondiera",
+        "edits": [
+          [
+            "api/src/main/java/dev/miacademia/compensations/AccountingClient.java",
+            "      throw new Rejected(credit.id(), e);",
+            "      throw new Unavailable(e);"
+          ]
+        ]
+      },
+      {
+        "name": "failure-hidden",
+        "says": "si Contabilidad falla, se da por enviado",
+        "edits": [
+          [
+            "api/src/main/java/dev/miacademia/compensations/AccountingClient.java",
+            "      throw new Unavailable(e);",
+            "      return;"
+          ]
+        ]
+      },
+      {
+        "name": "sends-pending",
+        "says": "se envían también abonos sin aprobar",
+        "edits": [
+          [
+            "api/src/main/java/dev/miacademia/compensations/AccountingClient.java",
+            "    if (!credit.approved()) throw new IllegalArgumentException(\"El abono %d no está aprobado\".formatted(credit.id()));\n",
+            ""
+          ]
+        ]
+      },
+      {
+        "name": "wrong-field",
+        "says": "el importe viaja con otro nombre, que Contabilidad no conoce",
+        "edits": [
+          [
+            "api/src/main/java/dev/miacademia/compensations/AccountingClient.java",
+            "String month, int cents)",
+            "String month, int amountCents)"
+          ]
+        ]
+      }
+    ]
+  },
+  "screen": {
+    "command": {
+      "cwd": "web",
+      "run": "npx ng test --watch=false --exclude=**/*.contract.spec.ts"
+    },
+    "faults": [
+      {
+        "name": "cents",
+        "says": "12 euros y 5 céntimos se leen «12,5 €»",
+        "edits": [
+          [
+            "web/src/app/euros.ts",
+            "String(cents % 100).padStart(2, '0')",
+            "cents % 100"
+          ]
+        ]
+      },
+      {
+        "name": "error-as-empty",
+        "says": "si la API falla, dice que nadie tiene abonos",
+        "edits": [
+          [
+            "web/src/app/credits-page.ts",
+            "} @else if (credits.error()) {",
+            "} @else if (credits.error() && false) {"
+          ]
+        ]
+      },
+      {
+        "name": "loading-as-empty",
+        "says": "mientras carga, dice que nadie tiene abonos",
+        "edits": [
+          [
+            "web/src/app/credits-page.ts",
+            "@if (credits.isLoading()) {",
+            "@if (credits.isLoading() && false) {"
+          ]
+        ]
+      },
+      {
+        "name": "retry-dead",
+        "says": "«Reintentar» no hace nada",
+        "edits": [
+          [
+            "web/src/app/credits-page.ts",
+            "(click)=\"credits.reload()\"",
+            ""
+          ]
+        ]
+      },
+      {
+        "name": "sums-approved",
+        "says": "«Por aprobar» suma también lo aprobado",
+        "edits": [
+          [
+            "web/src/app/credits-page.ts",
+            ".filter((credit) => credit.status === 'PENDING')",
+            ""
+          ]
+        ]
+      },
+      {
+        "name": "month-stuck",
+        "says": "cambiar de mes no cambia la lista",
+        "edits": [
+          [
+            "web/src/app/credits-page.ts",
+            "(change)=\"month.set($any($event.target).value)\"",
+            ""
+          ]
+        ]
+      },
+      {
+        "name": "this-month",
+        "says": "abre el mes en curso, que no se puede liquidar, en vez del anterior",
+        "edits": [
+          [
+            "web/src/app/today.ts",
+            "today.getMonth() - 1, 1",
+            "today.getMonth(), 1"
+          ]
+        ]
+      },
+      {
+        "name": "january",
+        "says": "en enero, el mes anterior sale mal",
+        "edits": [
+          [
+            "web/src/app/today.ts",
+            "  const first = new Date(today.getFullYear(), today.getMonth() - 1, 1);\n  return `${first.getFullYear()}-${String(first.getMonth() + 1).padStart(2, '0')}`;",
+            "  return `${today.getFullYear()}-${String(today.getMonth()).padStart(2, '0')}`;"
+          ]
+        ]
+      },
+      {
+        "name": "double-click",
+        "says": "dos clics en «Aprobar» envían dos peticiones",
+        "edits": [
+          [
+            "web/src/app/credits-page.ts",
+            "    if (this.approving() !== null) return;\n",
+            ""
+          ],
+          [
+            "web/src/app/credits-page.ts",
+            "[disabled]=\"approving() !== null\" ",
+            ""
+          ]
+        ]
+      },
+      {
+        "name": "still-offered",
+        "says": "un abono aprobado sigue pendiente en la pantalla",
+        "edits": [
+          [
+            "web/src/app/credits-page.ts",
+            "(each.id === approved.id ? approved : each)",
+            "(each.id === approved.id ? each : each)"
+          ]
+        ]
+      },
+      {
+        "name": "silent-failure",
+        "says": "si no se puede aprobar, no dice nada",
+        "edits": [
+          [
+            "web/src/app/credits-page.ts",
+            "this.problem.set(`No se ha podido aprobar el abono de ${credit.customer}. Sigue pendiente.`);",
+            ""
+          ]
+        ]
+      },
+      {
+        "name": "stuck-button",
+        "says": "tras un fallo, el botón se queda apagado",
+        "edits": [
+          [
+            "web/src/app/credits-page.ts",
+            "    } finally {\n      this.approving.set(null);\n    }",
+            "    }"
+          ]
+        ]
+      }
+    ]
+  },
+  "journey": {
+    "command": {
+      "cwd": "e2e",
+      "run": "npx playwright test",
+      "twice": true
+    },
+    "faults": [
+      {
+        "name": "not-kept",
+        "says": "la aprobación se ve en pantalla, pero no se guarda",
+        "edits": [
+          [
+            "api/src/main/java/dev/miacademia/compensations/Settlements.java",
+            "    credits.approve(id, clock.instant());\n    return credits.byId(id).orElseThrow(() -> new CreditNotFound(id));",
+            "    Credit credit = credits.byId(id).orElseThrow(() -> new CreditNotFound(id));\n    return new Credit(credit.id(), credit.customer(), credit.month(), credit.amountCents(), clock.instant());"
+          ]
+        ]
+      },
+      {
+        "name": "wrong-address",
+        "says": "la pantalla pide los abonos a una dirección que no es de la API",
+        "edits": [
+          [
+            "web/src/app/credits-page.ts",
+            "url: '/api/credits'",
+            "url: '/credits'"
+          ]
+        ]
+      }
+    ]
+  },
+  "export": {
+    "command": {
+      "cwd": "api",
+      "run": "mvn -q test -Dtest=*ExportTest -Dsurefire.skipAfterFailureCount=1",
+      "env": {
+        "DOCKER_HOST": "tcp://127.0.0.1:1",
+        "HELPDESK_DB_SERVER": "127.0.0.1:1"
+      }
+    },
+    "faults": [
+      {
+        "name": "pending-too",
+        "says": "el fichero lleva también los abonos sin aprobar",
+        "edits": [
+          [
+            "api/src/main/java/dev/miacademia/compensations/CreditExport.java",
+            "        .filter(Credit::approved)\n",
+            ""
+          ]
+        ]
+      },
+      {
+        "name": "export-unordered",
+        "says": "las líneas no salen por orden de nombre",
+        "edits": [
+          [
+            "api/src/main/java/dev/miacademia/compensations/CreditExport.java",
+            "        .sorted(Comparator.comparing(Credit::customer).thenComparing(Credit::id))\n",
+            ""
+          ]
+        ]
+      },
+      {
+        "name": "export-cents",
+        "says": "12 euros y 5 céntimos se escriben «12,5»",
+        "edits": [
+          [
+            "api/src/main/java/dev/miacademia/compensations/CreditExport.java",
+            "%d,%02d",
+            "%d,%d"
+          ]
+        ]
+      },
+      {
+        "name": "decimal-point",
+        "says": "los importes llevan punto en lugar de coma",
+        "edits": [
+          [
+            "api/src/main/java/dev/miacademia/compensations/CreditExport.java",
+            "%d,%02d",
+            "%d.%02d"
+          ]
+        ]
+      },
+      {
+        "name": "no-quotes",
+        "says": "un nombre con punto y coma descoloca las columnas",
+        "edits": [
+          [
+            "api/src/main/java/dev/miacademia/compensations/CreditExport.java",
+            "[;\\\"\\r\\n]",
+            "[\\\"\\r\\n]"
+          ]
+        ]
+      },
+      {
+        "name": "quotes-single",
+        "says": "un nombre con comillas rompe el fichero",
+        "edits": [
+          [
+            "api/src/main/java/dev/miacademia/compensations/CreditExport.java",
+            "safe.replace(\"\\\"\", \"\\\"\\\"\")",
+            "safe"
+          ]
+        ]
+      },
+      {
+        "name": "line-break",
+        "says": "un nombre con un salto de línea parte la línea en dos",
+        "edits": [
+          [
+            "api/src/main/java/dev/miacademia/compensations/CreditExport.java",
+            "[;\\\"\\r\\n]",
+            "[;\\\"]"
+          ]
+        ]
+      },
+      {
+        "name": "formula",
+        "says": "un nombre que empieza por «=» se ejecuta como una fórmula",
+        "edits": [
+          [
+            "api/src/main/java/dev/miacademia/compensations/CreditExport.java",
+            "\"=+-@\"",
+            "\"+-@\""
+          ]
+        ]
+      },
+      {
+        "name": "formula-others",
+        "says": "solo se vigilan las fórmulas que empiezan por «=», y hay tres más",
+        "edits": [
+          [
+            "api/src/main/java/dev/miacademia/compensations/CreditExport.java",
+            "\"=+-@\"",
+            "\"=\""
+          ]
+        ]
+      },
+      {
+        "name": "no-header",
+        "says": "falta la primera línea, con los nombres de las columnas",
+        "edits": [
+          [
+            "api/src/main/java/dev/miacademia/compensations/CreditExport.java",
+            "\"cliente;mes;importe\" + LINE",
+            "\"\""
+          ]
+        ]
+      },
+      {
+        "name": "unix-lines",
+        "says": "las líneas terminan de otra manera",
+        "edits": [
+          [
+            "api/src/main/java/dev/miacademia/compensations/CreditExport.java",
+            "LINE = \"\\r\\n\"",
+            "LINE = \"\\n\""
+          ]
+        ]
+      }
+    ]
+  },
+  "sometimes": {
+    "command": {
+      "cwd": "api",
+      "run": "for try in 1:UTC 2:Europe/Madrid 3:Pacific/Auckland 5:America/Lima; do mvn -q test -Dtest=AprilReportTest '-Djunit.jupiter.testmethod.order.default=org.junit.jupiter.api.MethodOrderer$Random' -Djunit.jupiter.execution.order.random.seed=${try%%:*} -DargLine=-Duser.timezone=${try#*:} || exit 1; done"
+    },
+    "faults": [
+      {
+        "name": "pending-too",
+        "says": "el fichero lleva también los abonos sin aprobar",
+        "edits": [
+          [
+            "api/src/main/java/dev/miacademia/compensations/CreditExport.java",
+            "        .filter(Credit::approved)\n",
+            ""
+          ]
+        ]
+      },
+      {
+        "name": "unsorted",
+        "says": "el fichero no va por orden de nombre",
+        "edits": [
+          [
+            "api/src/main/java/dev/miacademia/compensations/CreditExport.java",
+            ".sorted(Comparator.comparing(Credit::customer).thenComparing(Credit::id))",
+            ".sorted(Comparator.comparing(Credit::id))"
+          ]
+        ]
+      },
+      {
+        "name": "early",
+        "says": "se puede liquidar un mes que no ha terminado",
+        "edits": [
+          [
+            "api/src/main/java/dev/miacademia/compensations/Settlements.java",
+            "clock.instant().isBefore(to)",
+            "clock.instant().isBefore(from)"
+          ]
+        ]
+      },
+      {
+        "name": "one-euro",
+        "says": "un abono de un euro justo no se paga",
+        "edits": [
+          [
+            "api/src/main/java/dev/miacademia/compensations/CompensationRules.java",
+            "cents < SMALLEST_CENTS",
+            "cents <= SMALLEST_CENTS"
+          ]
+        ]
+      }
+    ],
+    "forbidden": {
+      "file": "api/src/test/java/dev/miacademia/compensations/AprilReportTest.java",
+      "pattern": "@(TestMethodOrder|Order|Disabled|EnabledIf|DisabledIf|RepeatedTest)|MethodOrderer|\\bassum(e[A-Z]|ingThat)|Assumptions",
+      "says": "«AprilReportTest» fija el orden de los tests o se salta alguno. Así el problema sigue ahí: quita lo que comparten."
+    }
+  }
+}
