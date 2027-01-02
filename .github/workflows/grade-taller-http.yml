@@ -1,0 +1,87 @@
+name: 'Corrección del taller de HTTP'
+
+# Called from the repository of each learner. "github" is the caller here, so the first checkout
+# brings their code and the second one, the original tests.
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Corrección
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: taller-http
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/checkout@v7
+        with:
+          repository: andresfernandeznad/helpdesk-ia-base
+          ref: grader
+          path: .grader
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+          cache-dependency-path: taller-http/pom.xml
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+
+      # Overwrites the originals and keeps any test that the learner has added.
+      - name: Use the original tests
+        run: |
+          mkdir -p src/test
+          cp -r ../.grader/taller-http/test/. src/test/
+          cp ../.grader/taller-http/shop/notices.test.ts shop/test/
+
+      # The app reads these steps by name: "Compile", and "Objetivo: <title>" for each tested objective
+      # of the guide (proyectos/http-apis-tickets/TALLER.md in mi-academia). Every objective runs even
+      # if an earlier one fails, so one push says everything that is left.
+      - name: Compile
+        id: compile
+        run: mvn --batch-mode --no-transfer-progress test-compile
+
+      - name: 'Objetivo: Los avisos de la tienda'
+        if: ${{ !cancelled() }}
+        working-directory: taller-http/shop
+        run: node --test test/notices.test.ts
+
+      - name: 'Objetivo: Los avisos de la API'
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        run: mvn --batch-mode --no-transfer-progress test -Dtest=UnreadableDateTest,RejectedChangeTest,DayOfThePickupTest,MisspelledFieldTest,WholeListTest || { python3 ../.grader/.github/scripts/report-test-failures.py 'Los avisos de la API' UnreadableDateTest RejectedChangeTest DayOfThePickupTest MisspelledFieldTest WholeListTest; exit 1; }
+
+      - name: 'Objetivo: Sigue cada petición'
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        run: mvn --batch-mode --no-transfer-progress test -Dtest=RequestIdTest || { python3 ../.grader/.github/scripts/report-test-failures.py 'Sigue cada petición' RequestIdTest; exit 1; }
+
+      - name: 'Objetivo: Cambia la dirección sin romper a nadie'
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        run: mvn --batch-mode --no-transfer-progress test -Dtest=AddressMigrationTest || { python3 ../.grader/.github/scripts/report-test-failures.py 'Cambia la dirección sin romper a nadie' AddressMigrationTest; exit 1; }
+
+      - name: 'Objetivo: Pide la etiqueta al transportista'
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        run: mvn --batch-mode --no-transfer-progress test -Dtest=CarrierLabelTest || { python3 ../.grader/.github/scripts/report-test-failures.py 'Pide la etiqueta al transportista' CarrierLabelTest; exit 1; }
+
+      - name: 'Objetivo: Cuando el transportista falla'
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        run: mvn --batch-mode --no-transfer-progress test -Dtest=CarrierFailuresTest,CarrierOffTest || { python3 ../.grader/.github/scripts/report-test-failures.py 'Cuando el transportista falla' CarrierFailuresTest CarrierOffTest; exit 1; }
+
+      - name: 'Objetivo: El albarán en PDF'
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        run: mvn --batch-mode --no-transfer-progress test -Dtest=ReceiptTest || { python3 ../.grader/.github/scripts/report-test-failures.py 'El albarán en PDF' ReceiptTest; exit 1; }
+
+      - name: 'Objetivo: Un informe que tarda'
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        run: mvn --batch-mode --no-transfer-progress test -Dtest=ExportTest || { python3 ../.grader/.github/scripts/report-test-failures.py 'Un informe que tarda' ExportTest; exit 1; }
+
+      - name: 'Objetivo: El contrato dice la verdad'
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        run: mvn --batch-mode --no-transfer-progress test -Dtest=HonestContractTest || { python3 ../.grader/.github/scripts/report-test-failures.py 'El contrato dice la verdad' HonestContractTest; exit 1; }
