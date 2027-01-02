@@ -1,0 +1,16 @@
+name: 'Módulo 1.4: Concurrencia y JVM'
+
+# Asks the official grader to check this repository. The tests it runs are the originals, so
+# changing the copies in assignment/src/test/.../grading does not change the result.
+# Mi Academia finds this workflow by its file name: do not rename it.
+on:
+  push:
+    branches: [modulo-1-4]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  grade:
+    uses: andresfernandeznad/helpdesk-ia-base/.github/workflows/grade-1-4.yml@grader
