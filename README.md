@@ -23,6 +23,7 @@ Este repositorio es el **punto de partida**, no una solución. El operador es un
 | [Módulo 1.5: la API sale a internet](https://andresfernandeznad.github.io/mi-academia/m/seguridad-web/proyecto) | `modulo-1-5` |
 | [Módulo 2.1: la pantalla de los avisos](https://andresfernandeznad.github.io/mi-academia/m/angular-moderno/proyecto) | `modulo-2-1` |
 | [Módulo 2.2: los abonos que nadie comprobó](https://andresfernandeznad.github.io/mi-academia/m/tests/proyecto) | `modulo-2-2` |
+| [Módulo 2.3: la guardia del lunes](https://andresfernandeznad.github.io/mi-academia/m/observabilidad-despliegue/proyecto) | `modulo-2-3` |
 
 La guía de cada ejercicio explica qué contar y en qué README: el del Curso 0 va en `tickets-cli`, y el del módulo 1.1 sustituye a este.
 
@@ -41,6 +42,7 @@ La guía de cada ejercicio explica qué contar y en qué README: el del Curso 0 
 | `assignment/` | Reparto de avisos del módulo 1.4, sin empezar, sus tests y dos programas para diagnosticar |
 | `frontend/` | Aplicación de Angular del módulo 2.1, sin empezar, sus tests en un navegador y una API de mentira |
 | `compensations/` | Programa heredado del módulo 2.2, con tres fallos y casi sin tests. Aquí los tests los escribes tú |
+| `oncall/` | Programa heredado del módulo 2.3, con cuatro averías, y otro del que depende. Aquí los pones en contenedores y averiguas qué les pasa |
 | `modulos/` | Tests de los módulos siguientes. La guía de cada uno dice cuándo copiarlos a su sitio |
 | `compose.yaml` | PostgreSQL para tu ordenador, desde el módulo 1.2 |
 | `AGENTS.md` | Instrucciones para tu agente de código |

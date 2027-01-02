@@ -1,0 +1,16 @@
+name: 'Módulo 2.3: Observabilidad y despliegue'
+
+# Asks the official grader to check your work: it builds and starts your containers, and looks at
+# what they do. It takes about 10 minutes.
+# Mi Academia finds this workflow by its file name: do not rename it.
+on:
+  push:
+    branches: [modulo-2-3]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  grade:
+    uses: andresfernandeznad/helpdesk-ia-base/.github/workflows/grade-2-3.yml@grader

@@ -1,0 +1,18 @@
+spring:
+  application:
+    name: visits
+  datasource:
+    url: jdbc:postgresql://localhost:5432/helpdesk
+    username: helpdesk
+    password: helpdesk
+    hikari:
+      # Its own schema, whatever the database
+      schema: visits
+  flyway:
+    default-schema: visits
+server:
+  port: 8092
+
+# The travel times, a program of another team
+travel:
+  url: http://localhost:8093
