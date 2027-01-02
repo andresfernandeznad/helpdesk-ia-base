@@ -60,7 +60,8 @@ class SafeRetryTest extends ApiTest {
 
     @Test
     void simultaneousAttemptsCreateOneTicket() throws Exception {
-        for (int round = 0; round < 20; round++) {
+        // Checking first and saving later only fails now and then: many rounds make it show up.
+        for (int round = 0; round < 300; round++) {
             String key = newKey();
             Callable<HttpResponse<String>> attempt = () -> post(key, outage("Villanueva"));
             var responses = atOnce(Collections.nCopies(10, attempt));
