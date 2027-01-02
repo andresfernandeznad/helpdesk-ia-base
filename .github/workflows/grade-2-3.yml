@@ -43,52 +43,52 @@ jobs:
 
       - name: 'Objetivo: Una imagen que se puede publicar'
         if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
-        run: python3 .grader/2-3/check.py . image 'Una imagen que se puede publicar'
+        run: "python3 .grader/2-3/check.py . image 'Una imagen que se puede publicar'"
 
       - name: 'Objetivo: Todo arranca con una orden'
         if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
-        run: python3 .grader/2-3/check.py . compose 'Todo arranca con una orden'
+        run: "python3 .grader/2-3/check.py . compose 'Todo arranca con una orden'"
 
       - name: 'Objetivo: Dice si está vivo y si puede atender'
         if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
-        run: python3 .grader/2-3/check.py . alive 'Dice si está vivo y si puede atender'
+        run: "python3 .grader/2-3/check.py . alive 'Dice si está vivo y si puede atender'"
 
       - name: 'Objetivo: Parar sin cortar a nadie'
         if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
-        run: python3 .grader/2-3/check.py . stop 'Parar sin cortar a nadie'
+        run: "python3 .grader/2-3/check.py . stop 'Parar sin cortar a nadie'"
 
       - name: 'Objetivo: Cambiar la tabla sin parar'
         if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
-        run: python3 .grader/2-3/check.py . migrate 'Cambiar la tabla sin parar'
+        run: "python3 .grader/2-3/check.py . migrate 'Cambiar la tabla sin parar'"
 
       - name: 'Objetivo: Un pipeline que publica'
         if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
-        run: python3 .grader/2-3/check.py . pipeline 'Un pipeline que publica'
+        run: "python3 .grader/2-3/check.py . pipeline 'Un pipeline que publica'"
 
       - name: 'Objetivo: Logs que se pueden buscar'
         if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
-        run: python3 .grader/2-3/check.py . logs 'Logs que se pueden buscar'
+        run: "python3 .grader/2-3/check.py . logs 'Logs que se pueden buscar'"
 
       - name: 'Objetivo: Números que dicen cómo va'
         if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
-        run: python3 .grader/2-3/check.py . metrics 'Números que dicen cómo va'
+        run: "python3 .grader/2-3/check.py . metrics 'Números que dicen cómo va'"
 
       - name: 'Objetivo: Un viaje que cruza los dos programas'
         if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
-        run: python3 .grader/2-3/check.py . traces 'Un viaje que cruza los dos programas'
+        run: "python3 .grader/2-3/check.py . traces 'Un viaje que cruza los dos programas'"
 
       - name: 'Objetivo: Aviso 1: el listado del lunes'
         if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
-        run: python3 .grader/2-3/check.py . listing 'Aviso 1: el listado del lunes'
+        run: "python3 .grader/2-3/check.py . listing 'Aviso 1: el listado del lunes'"
 
       - name: 'Objetivo: Aviso 2: a las nueve se para todo'
         if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
-        run: python3 .grader/2-3/check.py . nine 'Aviso 2: a las nueve se para todo'
+        run: "python3 .grader/2-3/check.py . nine 'Aviso 2: a las nueve se para todo'"
 
       - name: 'Objetivo: Aviso 3: se reinicia sola'
         if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
-        run: python3 .grader/2-3/check.py . leak 'Aviso 3: se reinicia sola'
+        run: "python3 .grader/2-3/check.py . leak 'Aviso 3: se reinicia sola'"
 
       - name: 'Objetivo: Aviso 4: la visita de madrugada'
         if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
-        run: python3 .grader/2-3/check.py . midnight 'Aviso 4: la visita de madrugada'
+        run: "python3 .grader/2-3/check.py . midnight 'Aviso 4: la visita de madrugada'"
